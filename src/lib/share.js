@@ -6,7 +6,7 @@ export function readHash(hash = typeof location !== 'undefined' ? location.hash 
   const p = new URLSearchParams(String(hash).replace(/^#/, ''));
   return {
     pkg: p.get('pkg') || null,
-    tab: p.get('tab') === 'treemap' ? 'treemap' : null,
+    tab: ['treemap', 'list'].includes(p.get('tab')) ? p.get('tab') : null,
     hideDev: p.get('dev') === '0',
     metric: p.get('m') === 'bytes' ? 'bytes' : null,
   };
@@ -15,7 +15,7 @@ export function readHash(hash = typeof location !== 'undefined' ? location.hash 
 export function buildHash({ pkg, tab, hideDev, metric }) {
   const p = new URLSearchParams();
   if (pkg) p.set('pkg', pkg);
-  if (tab === 'treemap') p.set('tab', 'treemap');
+  if (tab === 'treemap' || tab === 'list') p.set('tab', tab);
   if (hideDev) p.set('dev', '0');
   if (metric === 'bytes') p.set('m', 'bytes');
   const s = p.toString();

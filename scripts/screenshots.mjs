@@ -31,7 +31,9 @@ const VIEWS = {
   'size-treemap': [loadSample, { run: `document.querySelectorAll('[role=tab]')[1].click()`, until: `!!document.getElementById('treemap-svg')` },
     { run: `document.querySelectorAll('[role=radio]')[1].click()`, until: `$btn(/registry/) != null` },
     { run: `$btn(/registry/).click()`, until: `!!document.getElementById('treemap-svg') || !!document.querySelector('[role=alert]')`, timeout: 60000 }],
-  duplicates: [loadSample, { run: `$btn(/Find Duplicates/).click()`, until: `!!document.querySelector('section.absolute')` }],
+  list: [loadSample, { run: `document.querySelectorAll('[role=tab]')[2].click()`, until: `!!document.querySelector('[role=table] [role=row]')` },
+    { run: `document.querySelectorAll('[role=table] [role=row]')[2].click()`, until: `!!document.querySelector('aside h2')` }],
+  duplicates: [loadSample, { run: `$btn(/Find Duplicates|Tìm gói trùng/).click()`, until: `!!document.querySelector('section.absolute')` }],
 };
 
 // ---- minimal CDP client

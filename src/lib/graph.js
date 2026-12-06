@@ -5,7 +5,7 @@ import { locale } from './i18n.js';
 // so a cycle becomes a leaf instead of an infinite loop.
 
 export const ROOT_KEY = '0';
-export const NODE_BUDGET = 6000; // hard cap on rendered tree nodes
+export const NODE_BUDGET = 20000; // hard cap on rendered tree nodes
 
 export function childrenOf(g, i, hideDev) {
   const out = [];
@@ -96,7 +96,7 @@ export function buildVisibleTree(g, expanded, { hideDev, onlyKeys = null, budget
 }
 
 /** Expand breadth-first up to maxDepth, expanding each package only once (dedupe). */
-export function expandToDepth(g, maxDepth, hideDev, budget = 2500) {
+export function expandToDepth(g, maxDepth, hideDev, budget = 8000) {
   const set = new Set([ROOT_KEY]);
   const seen = new Set([0]);
   const q = [{ key: ROOT_KEY, idx: 0, depth: 0, parent: null }];

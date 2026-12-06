@@ -28,7 +28,7 @@ export default function DuplicatesPanel({ g, bfs, onReveal, onClose, vulnKeys })
           <h3 className="text-[14px] font-semibold text-neutral-100">{fmt(g.duplicates.length)} {tr('thư viện bị cài nhiều phiên bản', 'libraries installed in several versions')}</h3>
           <p className="text-[12px] text-neutral-500">{tr(`${fmt(extra)} bản cài thừa · viền cam trên sơ đồ`, `${fmt(extra)} extra copies · orange outline on the tree`)}</p>
         </div>
-        <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100" aria-label={tr('Tắt Find Duplicates', 'Close Find Duplicates')}><X size={15} /></button>
+        <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100" aria-label={tr('Đóng bảng gói trùng', 'Close Find Duplicates')}><X size={15} /></button>
       </header>
       {snippet && (
         <div className="border-b border-neutral-800 px-3 py-2 text-[12px]">

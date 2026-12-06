@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { GitCompare, Sun, Moon, Languages, GitBranch, Network, LayoutGrid, Upload, ChevronsDownUp, EyeOff, Eye, AlertTriangle, X, Loader2, Copy as CopyIcon, ShieldAlert, Download } from 'lucide-react';
+import { List as ListIcon, GitCompare, Sun, Moon, Languages, GitBranch, Network, LayoutGrid, Upload, ChevronsDownUp, EyeOff, Eye, AlertTriangle, X, Loader2, Copy as CopyIcon, ShieldAlert, Download } from 'lucide-react';
 import DuplicatesPanel from './components/DuplicatesPanel.jsx';
 import { scanPackages, scanned, idsFor, OsvBlockedError } from './lib/osv.js';
 import { saveFile, initDownloads, PAGE_HTML, svgElementToString, svgStringToPng } from './lib/download.js';
@@ -19,6 +19,7 @@ import { diffGraphs } from './lib/diff.js';
 import { changedBelow } from './lib/graph.js';
 import { packageRows, toCSV, toJSON } from './lib/report.js';
 import { readHash, writeHash, findPackage } from './lib/share.js';
+import ListView from './components/ListView.jsx';
 
 export default function App() {
   const runWorker = useLockfileWorker();
@@ -120,7 +121,7 @@ export default function App() {
     const { set, capped } = expandToDepth(g, d, hideDev);
     if (search) [...search.keys].slice(0, -1).forEach((k) => set.add(k));
     setExpanded(set);
-    setNotice(capped ? tr(`Độ sâu ${d} vượt ngưỡng 2.500 nút nên đã dừng sớm — click từng gói để mở tiếp.`, `Depth ${d} exceeds the 2,500-node limit so expansion stopped early — click packages to open more.`) : '');
+    setNotice(capped ? tr(`Độ sâu ${d} vượt ngưỡng 8.000 nút nên đã dừng sớm — click từng gói để mở tiếp.`, `Depth ${d} exceeds the 8,000-node limit so expansion stopped early — click packages to open more.`) : '');
     setCommand({ type: 'root', n: performance.now() });
   };
   const collapseAll = () => {
@@ -233,6 +234,7 @@ export default function App() {
     } catch (e) { setError(e.message || String(e)); }
   };
   const doExport = async (kind) => {
+    if (tab === 'list') { setNotice(tr('Tab Danh sách không có hình để xuất — dùng Báo cáo CSV/JSON.', 'The List tab has no picture to export — use the CSV/JSON report.')); return; }
     const base = (g.name[0] || 'deps').replace(/[^\w.-]+/g, '-') + (tab === 'graph' ? '-dependency-tree' : '-treemap');
     setExporting(true);
     try {
@@ -272,22 +274,22 @@ export default function App() {
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-neutral-800 px-4">
         <div className="flex items-center gap-2">
           <span className="grid h-7 w-7 place-items-center rounded-md bg-neutral-50 text-neutral-950"><GitBranch size={16} strokeWidth={2.4} /></span>
-          <span className="text-[15px] font-semibold tracking-tight text-neutral-50">Lockfile Explorer</span>
+          <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-neutral-50">Lockfile Explorer</span>
         </div>
         {ready && (
-          <span className="hidden min-w-0 items-center gap-2 text-[13px] text-neutral-500 md:flex">
+          <span className="hidden min-w-0 items-center gap-2 text-[13px] text-neutral-500 xl:flex">
             <span className="text-neutral-700">/</span>
             <span className="truncate text-neutral-300">{m.file}</span>
-            <span className="rounded-full border border-neutral-800 px-2 py-0.5 text-[12px]">{m.format}</span>
+            <span className="whitespace-nowrap rounded-full border border-neutral-800 px-2 py-0.5 text-[12px]">{m.format}</span>
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
           {ready && (
             <div className="flex rounded-md border border-neutral-800 p-0.5" role="tablist">
-              {[['graph', tr('Sơ đồ cây', 'Tree'), Network], ['treemap', tr('Phân bổ', 'Breakdown'), LayoutGrid]].map(([id, text, Icon]) => (
+              {[['graph', tr('Sơ đồ cây', 'Tree'), Network], ['treemap', tr('Phân bổ', 'Breakdown'), LayoutGrid], ['list', tr('Danh sách', 'List'), ListIcon]].map(([id, text, Icon]) => (
                 <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
                   className={`flex h-8 items-center gap-1.5 rounded px-3 text-[13px] ${tab === id ? 'bg-neutral-800 text-neutral-50' : 'text-neutral-400 hover:text-neutral-100'}`}>
-                  <Icon size={14} /><span className="hidden sm:inline">{text}</span>
+                  <Icon size={14} /><span className="hidden whitespace-nowrap lg:inline">{text}</span>
                 </button>
               ))}
             </div>
@@ -299,14 +301,14 @@ export default function App() {
               </span>
               <button disabled={exporting} onClick={() => doExport('svg')} className="h-9 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50 disabled:opacity-50">SVG</button>
               <button disabled={exporting} onClick={() => doExport('png')} className="h-9 border-l border-neutral-800 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50 disabled:opacity-50">PNG</button>
-              <span className="hidden h-9 border-l border-neutral-800 px-2.5 leading-9 text-neutral-500 xl:inline-block">{tr('Báo cáo', 'Report')}</span>
+              <span className="hidden h-9 border-l border-neutral-800 px-2.5 leading-9 text-neutral-500 2xl:inline-block">{tr('Báo cáo', 'Report')}</span>
               <button onClick={() => exportReport('csv')} title={tr('Mỗi gói một dòng — mở bằng Excel/Sheets', 'One row per package — opens in Excel/Sheets')} className="h-9 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50">CSV</button>
               <button onClick={() => exportReport('json')} title={tr('Tổng quan, gói trùng + gợi ý, so sánh và danh sách gói', 'Summary, duplicates + suggestions, comparison and package list')} className="h-9 border-l border-neutral-800 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50">JSON</button>
             </div>
           )}
           {ready && (
-            <button onClick={() => fileRef.current.click()} className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 px-3 text-[13px] text-neutral-300 hover:border-neutral-600 hover:text-neutral-50">
-              <Upload size={14} /><span className="hidden sm:inline">{tr('Mở file khác', 'Open another file')}</span>
+            <button onClick={() => fileRef.current.click()} title={tr('Mở file khác', 'Open another file')} aria-label={tr('Mở file khác', 'Open another file')} className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 px-3 text-[13px] text-neutral-300 hover:border-neutral-600 hover:text-neutral-50">
+              <Upload size={14} /><span className="hidden whitespace-nowrap 2xl:inline">{tr('Mở file khác', 'Open another file')}</span>
             </button>
           )}
           <button onClick={switchLang} title={tr('Chuyển sang tiếng Anh', 'Switch to Vietnamese')} aria-label={tr('Ngôn ngữ', 'Language')}
@@ -368,7 +370,7 @@ export default function App() {
                 onChange={(e) => { if (e.target.files.length) compareWith([...e.target.files]); e.target.value = ''; }} />
               <button onClick={() => { setDupMode(!dupMode); setCmp(null); }} aria-pressed={dupMode}
                 className={`flex h-9 items-center gap-1.5 rounded-md border px-3 text-[13px] ${dupMode ? 'border-amber-500/60 bg-amber-500/10 text-amber-200' : 'border-neutral-800 text-neutral-300 hover:border-neutral-600 hover:text-neutral-50'}`}>
-                <CopyIcon size={14} />Find Duplicates
+                <CopyIcon size={14} />{tr('Tìm gói trùng', 'Find Duplicates')}
                 <span className={`rounded-full px-1.5 text-[12px] ${m.dupNames ? 'bg-amber-500/20 text-amber-300' : 'bg-neutral-800 text-neutral-400'}`}>{m.dupNames}</span>
               </button>
               <button onClick={toggleScan} aria-pressed={scanOn}
@@ -380,7 +382,7 @@ export default function App() {
                 {scanOn && scan.status !== 'scanning' && scan.status !== 'blocked' && <span className="rounded-full bg-red-500/20 px-1.5 text-[12px] text-red-300">{vulns.size}</span>}
               </button>
               <button onClick={collapseAll} className="flex h-9 items-center gap-1.5 rounded-md border border-neutral-800 px-3 text-[13px] text-neutral-300 hover:border-neutral-600 hover:text-neutral-50">
-                <ChevronsDownUp size={14} />Collapse All
+                <ChevronsDownUp size={14} />{tr('Thu gọn tất cả', 'Collapse All')}
               </button>
             </div>
           </div>
@@ -390,6 +392,8 @@ export default function App() {
               {tab === 'graph'
                 ? <TreeCanvas look={theme + lang} ref={treeRef} diff={cmp ? cmp.diff : null} dupMode={dupMode} vulns={vulns} g={g} tree={tree} graphId={graphId} selectedKey={sel?.key} highlightKeys={search?.keys || null}
                     targetIdx={search?.idx ?? null} onNodeClick={onNodeClick} command={command} />
+                : tab === 'list'
+                ? <ListView g={g} bfs={bfs} pkgData={pkgData} vulns={scanOn ? vulns : null} selectedIdx={sel?.idx} onSelect={(idx) => setSel({ idx, key: null })} />
                 : <TreemapView g={g} bfs={bfs} focus={tmFocus} setFocus={setTmFocus} selectedIdx={sel?.idx}
                     metric={metric} setMetric={setMetric} data={pkgData} dataState={dataState}
                     onLoadRegistry={loadRegistryData} onPickFolder={() => dirRef.current.click()}
