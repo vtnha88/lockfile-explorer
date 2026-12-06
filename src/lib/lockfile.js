@@ -21,6 +21,7 @@ class GraphBuilder {
     this.key2i = new Map();
     this.name = []; this.version = []; this.license = []; this.resolved = [];
     this.dev = []; this.optional = []; this.edges = [];
+    this.ranges = new Map(); // "parent>child" -> requested range, where the lockfile records it
     this.rootKind = new Map();
     this.unresolved = 0;
   }
@@ -36,10 +37,10 @@ class GraphBuilder {
     }
     return i;
   }
-  edge(a, b) { if (a !== b) this.edges[a].add(b); }
+  edge(a, b, range) { if (a === b) return; this.edges[a].add(b); if (range && !this.ranges.has(a + '>' + b)) this.ranges.set(a + '>' + b, String(range)); }
   setDev(i, v) { this.dev[i] = this.dev[i] === null ? !!v : this.dev[i] && !!v; }
-  rootEdge(j, kind) {
-    this.edge(0, j);
+  rootEdge(j, kind, range) {
+    this.edge(0, j, range);
     const k = KIND[kind] || KIND.prod;
     const old = this.rootKind.get(j) || 0;
     if (KIND_RANK[k] > KIND_RANK[old]) this.rootKind.set(j, k);
@@ -198,7 +199,7 @@ function parsePackagesMap(pk, g) {
         const t = resolve(p, d);
         if (t == null) { if (kind !== 'peer') g.unresolved++; continue; }
         const j = nodeFor(t);
-        if (i === 0) g.rootEdge(j, kind); else g.edge(i, j);
+        if (i === 0) g.rootEdge(j, kind, obj[d]); else g.edge(i, j, obj[d]);
       }
     };
     add(e.dependencies, 'prod');
@@ -228,13 +229,13 @@ function parseV1(deps, g, pkgJson) {
       const look = own ? [own, ...chain] : chain;
       if (e.requires) for (const r in e.requires) {
         const t = lookup(look, r);
-        if (t) g.edge(i, nodeOf(r, t)); else g.unresolved++;
+        if (t) g.edge(i, nodeOf(r, t), e.requires[r]); else g.unresolved++;
       }
       if (own) stack.push([own, look]);
     }
   }
   if (pkgJson) {
-    const addRoot = (obj, kind) => { for (const n in obj || {}) if (deps[n]) g.rootEdge(nodeOf(n, deps[n]), kind); };
+    const addRoot = (obj, kind) => { for (const n in obj || {}) if (deps[n]) g.rootEdge(nodeOf(n, deps[n]), kind, obj[n]); };
     addRoot(pkgJson.dependencies, 'prod');
     addRoot(pkgJson.optionalDependencies, 'optional');
     addRoot(pkgJson.devDependencies, 'dev');
@@ -309,7 +310,7 @@ export function parseYarn(text, pkgJson, file) {
     for (const d in e.deps) {
       const t = find(d, e.deps[d]);
       if (!t) { g.unresolved++; continue; }
-      if (i === 0) g.rootEdge(idxOf.get(t), 'prod'); else g.edge(i, idxOf.get(t));
+      if (i === 0) g.rootEdge(idxOf.get(t), 'prod', e.deps[d]); else g.edge(i, idxOf.get(t), e.deps[d]);
     }
   }
   let heuristicRoot = false;
@@ -319,7 +320,7 @@ export function parseYarn(text, pkgJson, file) {
       for (const n in obj || {}) {
         const t = find(n, obj[n]);
         const j = t ? idxOf.get(t) : byName.get(n);
-        if (j !== undefined && j !== 0) g.rootEdge(j, kind);
+        if (j !== undefined && j !== 0) g.rootEdge(j, kind, obj[n]);
       }
     };
     add(pkgJson.dependencies, 'prod');
@@ -411,7 +412,8 @@ export function parsePnpm(text, file) {
         const key = findKey(name, ref);
         const j = key ? nodeOfKey(key) : linkTarget(path, ref);
         if (j == null) { g.unresolved++; continue; }
-        if (i === 0) g.rootEdge(j, kind); else g.edge(i, j);
+        const spec = ref && typeof ref === 'object' ? ref.specifier : undefined;
+        if (i === 0) g.rootEdge(j, kind, spec); else g.edge(i, j, spec);
       }
     }
   }
@@ -550,7 +552,9 @@ function finalize(g, meta) {
   const duplicates = [];
   for (const [nm, ids] of byName) if (ids.length > 1) {
     for (const i of ids) dupCount[i] = Math.min(ids.length, 255);
-    duplicates.push({ name: nm, ids });
+    const wants = [];
+    for (const i of ids) for (let k = R.off[i]; k < R.off[i + 1]; k++) { const p = R.tgt[k]; wants.push({ from: p, to: i, range: g.ranges.get(p + '>' + i) || '' }); }
+    duplicates.push({ name: nm, ids, wants });
   }
   duplicates.sort((a, b) => b.ids.length - a.ids.length || (a.name < b.name ? -1 : 1));
 
