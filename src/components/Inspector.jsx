@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Copy, Check, ChevronRight, Crosshair, RefreshCw, ArrowUpRight, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { vulnDetails } from '../lib/osv.js';
 import { pkgInfo, totalSize, closureOf, fmtBytes, licenseFlag, getRegistry, setRegistry, isDefaultRegistry, clearCache, cacheSize, RegistryBlockedError, OfflineError } from '../lib/size.js';
-import { HardDrive, Loader2, WifiOff } from 'lucide-react';
+import { HardDrive, Loader2, WifiOff, Link2 } from 'lucide-react';
+import { shareUrl } from '../lib/share.js';
 import { childrenOf, dependentsOf, pathTo, fmt, label } from '../lib/graph.js';
 import { tr } from '../lib/i18n.js';
 
@@ -10,6 +11,10 @@ const KIND_LABEL = ['', 'dependencies', 'devDependencies', 'optionalDependencies
 
 export default function Inspector({ pkgData, g, sel, bfs, hideDev, onClose, onReveal, vulnIds, scanOn }) {
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(shareUrl()); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1400); } catch { /* clipboard refused */ }
+  };
   const [regTick, setRegTick] = useState(0);
   const info = usePkgInfo(g, sel ? sel.idx : 0, regTick);
   if (!sel) return null;
@@ -44,6 +49,10 @@ export default function Inspector({ pkgData, g, sel, bfs, hideDev, onClose, onRe
           <h2 className="break-words text-[17px] font-semibold leading-tight tracking-tight text-neutral-50">{g.name[i]}</h2>
           <p className="mt-0.5 font-mono text-[13px] text-neutral-400">{g.version[i] || tr('không có version', 'no version')}</p>
         </div>
+        <button onClick={copyLink} className="grid h-9 w-9 place-items-center rounded-md text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100"
+          title={tr('Copy link tới gói này (người nhận cần thả cùng lockfile)', 'Copy a link to this package (the recipient drops the same lockfile)')} aria-label={tr('Copy link chia sẻ', 'Copy share link')}>
+          {linkCopied ? <Check size={16} className="text-green-400" /> : <Link2 size={16} />}
+        </button>
         <button onClick={copy} className="grid h-9 w-9 place-items-center rounded-md text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100" title="Copy name@version" aria-label="Copy name@version">
           {copied ? <Check size={16} className="text-green-400" /> : <Copy size={16} />}
         </button>

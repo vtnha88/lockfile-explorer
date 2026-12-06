@@ -119,6 +119,7 @@ function TreeCanvas({ g, tree, selectedKey, highlightKeys, targetIdx, onNodeClic
     st.zoom = d3zoom().scaleExtent([0.05, 2.5]).on('zoom', (ev) => { st.t = ev.transform; schedule(); });
     select(cv).call(st.zoom).on('dblclick.zoom', null);
     const ro = new ResizeObserver(() => {
+      if (!wrapRef.current) return; // unmounted (tab switched) before the callback ran
       const r = wrapRef.current.getBoundingClientRect();
       st.w = r.width; st.h = r.height; st.dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(r.width * st.dpr); cv.height = Math.round(r.height * st.dpr);

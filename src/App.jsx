@@ -18,6 +18,7 @@ import DiffPanel from './components/DiffPanel.jsx';
 import { diffGraphs } from './lib/diff.js';
 import { changedBelow } from './lib/graph.js';
 import { packageRows, toCSV, toJSON } from './lib/report.js';
+import { readHash, writeHash, findPackage } from './lib/share.js';
 
 export default function App() {
   const runWorker = useLockfileWorker();
@@ -62,7 +63,7 @@ export default function App() {
     try {
       const r = await runWorker({ ...req, lang: getLang() }, setProgress);
       setG(r); setGraphId((x) => x + 1);
-      setHideDev(false); setDepth(1); setExpanded(new Set([ROOT_KEY]));
+      setHideDev(false); setMetric('count'); setDepth(1); setExpanded(new Set([ROOT_KEY]));
       setSel(null); setSearch(null); setFocusOnly(false); setTmFocus(0); setTab('graph'); setNotice(''); setScan({ status: 'idle' });
       dataRun.current++; setPkgData(null); setDataState({ status: 'idle' }); setCmp(null);
     } catch (e) {
@@ -133,6 +134,24 @@ export default function App() {
   };
 
   useEffect(() => { initDownloads(); }, []);
+
+  // Shareable link: restore the view from the hash once per loaded lockfile, then keep the hash in sync.
+  const restored = useRef(0);
+  useEffect(() => {
+    if (!g || !bfs || restored.current === graphId) return;
+    const h = readHash();
+    if (h.hideDev && g.meta.hasDevInfo && !hideDev) { setHideDev(true); return; } // bfs changes → effect runs again
+    restored.current = graphId;
+    if (h.metric) setMetric(h.metric);
+    const i = findPackage(g, bfs, h.pkg);
+    if (i > 0) reveal(i);
+    else if (h.pkg) setNotice(tr(`Link chia sẻ trỏ tới ${h.pkg} nhưng lockfile này không có gói đó.`, `The shared link points to ${h.pkg}, which is not in this lockfile.`));
+    if (h.tab) setTab(h.tab);
+  }, [g, bfs, graphId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!g || restored.current !== graphId) return;
+    writeHash({ pkg: sel && sel.idx > 0 ? label(g, sel.idx) : null, tab, hideDev, metric });
+  }, [g, sel, tab, hideDev, metric, graphId]);
 
   // OSV scan of the packages currently on screen (new ones are scanned as branches open)
   const scanBlocked = scan.status === 'blocked';
