@@ -1,0 +1,23 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "demo",
+      "dependencies": {
+        "a": "^1",
+      },
+      "devDependencies": {
+        "b": "^1",
+      },
+    },
+  },
+  "packages": {
+    "a": ["a@1.0.0", "", { "dependencies": { "c": "^1" } }, "sha512-a"],
+
+    "b": ["b@1.0.0", "", { "dependencies": { "c": "^2" } }, "sha512-b"],
+
+    "c": ["c@1.0.0", "", {}, "sha512-c1"],
+
+    "b/c": ["c@2.0.0", "", {}, "sha512-c2"],
+  }
+}

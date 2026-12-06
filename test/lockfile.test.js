@@ -81,3 +81,17 @@ test('warnings are stored as codes and worded in the current language', () => {
   assert.match(warningText({ code: 'orphans', n: 3 }), /^3 gói không nối tới root/);
   setLang('en', false);
 });
+
+test('bun.lock: same graph as the other formats, dev inferred, key splitting', async () => {
+  const { splitBunKey } = await import('../src/lib/lockfile.js');
+  assert.deepEqual(splitBunKey('a/@s/x/c'), ['a', '@s/x', 'c']);
+  assert.deepEqual(splitBunKey('@s/x'), ['@s/x']);
+  const g = detectAndParse([fx('bun.lock')]);
+  assert.equal(g.meta.format, 'bun.lock v1');
+  assert.equal(g.meta.packages, 4);
+  const b = find(g, 'b'), c2 = find(g, 'c', '2.0.0'), a = find(g, 'a');
+  assert.deepEqual(kids(g, b), ['c@2.0.0']);
+  assert.deepEqual(kids(g, a), ['c@1.0.0']);
+  assert.equal(g.dev[b], 1); assert.equal(g.dev[c2], 1); assert.equal(g.dev[a], 0);
+  assert.throws(() => detectAndParse([{ name: 'bun.lockb', text: '\u0000\u0001' }]), /save-text-lockfile/);
+});

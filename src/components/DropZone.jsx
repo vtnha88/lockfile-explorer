@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Upload, FlaskConical, ShieldCheck, Loader2, AlertTriangle, FileJson } from 'lucide-react';
 import { tr } from '../lib/i18n.js';
 
-const FORMATS = ['package-lock.json v1–v3', 'yarn.lock v1', 'Yarn Berry', 'pnpm-lock.yaml v5–v9'];
+const FORMATS = ['package-lock.json v1–v3', 'yarn.lock v1', 'Yarn Berry', 'pnpm-lock.yaml v5–v9', 'bun.lock'];
 
 export default function DropZone({ onFiles, onSample, busy, progress, error }) {
   const [over, setOver] = useState(false);
