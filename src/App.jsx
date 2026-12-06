@@ -12,6 +12,8 @@ import Inspector from './components/Inspector.jsx';
 import SearchBox from './components/SearchBox.jsx';
 import { tr, getLang, setLang, warningText } from './lib/i18n.js';
 import { getTheme, setTheme } from './lib/theme.js';
+import { loadFromRegistry, loadFromDisk } from './lib/pkgdata.js';
+import { getRegistry, RegistryBlockedError, OfflineError } from './lib/size.js';
 
 export default function App() {
   const runWorker = useLockfileWorker();
@@ -40,6 +42,11 @@ export default function App() {
   const [scan, setScan] = useState({ status: 'idle' }); // idle | scanning | done | blocked | error
   const [vulnTick, setVulnTick] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [metric, setMetric] = useState('count');           // treemap weight: count | bytes
+  const [pkgData, setPkgData] = useState(null);             // see lib/pkgdata.js
+  const [dataState, setDataState] = useState({ status: 'idle' });
+  const dirRef = useRef(null);
+  const dataRun = useRef(0);
   const treeRef = useRef(null);
   const fileRef = useRef(null);
   const selRef = useRef(sel); selRef.current = sel;
@@ -51,6 +58,7 @@ export default function App() {
       setG(r); setGraphId((x) => x + 1);
       setHideDev(false); setDepth(1); setExpanded(new Set([ROOT_KEY]));
       setSel(null); setSearch(null); setFocusOnly(false); setTmFocus(0); setTab('graph'); setNotice(''); setScan({ status: 'idle' });
+      dataRun.current++; setPkgData(null); setDataState({ status: 'idle' });
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -153,6 +161,27 @@ export default function App() {
     for (let i = 1; i < g.name.length; i++) { const ids = idsFor(label(g, i)); if (ids && ids.length) m.set(i, { ids }); }
     return m;
   }, [g, scanOn, vulnTick]);
+  const dataError = (e) => (e instanceof OfflineError ? tr('Đang offline — không tải được từ registry.', 'Offline — cannot fetch from the registry.')
+    : e instanceof RegistryBlockedError ? tr(`Không kết nối được ${getRegistry().replace(/^https?:\/\//, '')}. Trong khung artifact kết nối ra ngoài bị chặn — hãy dùng bản standalone, hoặc chọn thư mục node_modules.`, `Could not reach ${getRegistry().replace(/^https?:\/\//, '')}. Outbound requests are blocked inside the artifact frame — use the standalone file, or pick a node_modules folder.`)
+    : e && e.message === 'no-node-modules' ? tr('Thư mục này không có node_modules. Hãy chọn thư mục node_modules hoặc thư mục dự án chứa nó.', 'No node_modules found in that folder. Pick node_modules itself or the project folder containing it.')
+    : (e && e.message) || String(e));
+  const loadRegistryData = async () => {
+    const id = ++dataRun.current, live = () => dataRun.current === id;
+    setDataState({ status: 'loading', phase: 'fetch', done: 0, total: g.meta.packages });
+    try {
+      const d = await loadFromRegistry(g, (done, total) => live() && setDataState({ status: 'loading', phase: 'fetch', done, total }), live);
+      if (live()) { setPkgData(d); setDataState({ status: 'idle' }); }
+    } catch (e) { if (live()) setDataState({ status: 'error', msg: dataError(e) }); }
+  };
+  const loadFolderData = async (fileList) => {
+    const id = ++dataRun.current, live = () => dataRun.current === id;
+    const files = Array.from(fileList, (f) => ({ path: f.webkitRelativePath || f.name, size: f.size, text: () => f.text() }));
+    setDataState({ status: 'loading', phase: 'scan', done: 0, total: files.length });
+    try {
+      const d = await loadFromDisk(g, files, (done, total, phase) => live() && setDataState({ status: 'loading', phase, done, total }));
+      if (live()) { setPkgData(d); setDataState({ status: 'idle' }); }
+    } catch (e) { if (live()) setDataState({ status: 'error', msg: dataError(e) }); }
+  };
   const toggleScan = () => { setScanOn(!scanOn); setScan({ status: 'idle' }); };
   const saveStandalone = async () => {
     try { await saveFile('lockfile-explorer.html', new Blob([PAGE_HTML], { type: 'text/html' })); }
@@ -172,6 +201,7 @@ export default function App() {
         }
       } else {
         const el = document.getElementById('treemap-svg');
+        if (!el) throw new Error(tr('Chưa có treemap để xuất — hãy chọn nguồn dung lượng trước.', 'No treemap to export yet — pick a size source first.'));
         const str = svgElementToString(el);
         if (kind === 'svg') await saveFile(base + '.svg', new Blob([str], { type: 'image/svg+xml' }));
         else await saveFile(base + '.png', await svgStringToPng(str, el.width.baseVal.value, el.height.baseVal.value, 2));
@@ -241,6 +271,8 @@ export default function App() {
             className="grid h-9 w-9 place-items-center rounded-md border border-neutral-800 text-neutral-300 hover:border-neutral-600 hover:text-neutral-50">
             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
+          <input ref={dirRef} type="file" webkitdirectory="" directory="" multiple className="hidden"
+            onChange={(e) => { if (e.target.files.length) loadFolderData(e.target.files); e.target.value = ''; }} />
           <input ref={fileRef} type="file" multiple accept=".json,.lock,.yaml,.yml" className="hidden"
             onChange={(e) => { if (e.target.files.length) loadFiles([...e.target.files]); e.target.value = ''; }} />
         </div>
@@ -304,6 +336,9 @@ export default function App() {
                 ? <TreeCanvas look={theme + lang} ref={treeRef} dupMode={dupMode} vulns={vulns} g={g} tree={tree} graphId={graphId} selectedKey={sel?.key} highlightKeys={search?.keys || null}
                     targetIdx={search?.idx ?? null} onNodeClick={onNodeClick} command={command} />
                 : <TreemapView g={g} bfs={bfs} focus={tmFocus} setFocus={setTmFocus} selectedIdx={sel?.idx}
+                    metric={metric} setMetric={setMetric} data={pkgData} dataState={dataState}
+                    onLoadRegistry={loadRegistryData} onPickFolder={() => dirRef.current.click()}
+                    onClearData={() => { dataRun.current++; setPkgData(null); setDataState({ status: 'idle' }); }}
                     onSelect={(idx) => setSel({ idx, key: null })} />}
               {dupMode && tab === 'graph' && (
                 <DuplicatesPanel g={g} bfs={bfs} onReveal={reveal} onClose={() => setDupMode(false)} vulnKeys={vulns} />
@@ -335,7 +370,7 @@ export default function App() {
                 </div>
               )}
             </main>
-            <Inspector scanOn={scanOn} vulnIds={sel ? idsFor(label(g, sel.idx)) : undefined} g={g} sel={sel} bfs={bfs} hideDev={hideDev} onClose={() => setSel(null)} onReveal={reveal} />
+            <Inspector pkgData={pkgData} scanOn={scanOn} vulnIds={sel ? idsFor(label(g, sel.idx)) : undefined} g={g} sel={sel} bfs={bfs} hideDev={hideDev} onClose={() => setSel(null)} onReveal={reveal} />
           </div>
 
           <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-800 px-4 py-1.5 text-[12px] text-neutral-500">

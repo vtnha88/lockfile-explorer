@@ -8,7 +8,7 @@ import { tr } from '../lib/i18n.js';
 
 const KIND_LABEL = ['', 'dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies', 'workspace'];
 
-export default function Inspector({ g, sel, bfs, hideDev, onClose, onReveal, vulnIds, scanOn }) {
+export default function Inspector({ pkgData, g, sel, bfs, hideDev, onClose, onReveal, vulnIds, scanOn }) {
   const [copied, setCopied] = useState(false);
   const [regTick, setRegTick] = useState(0);
   const info = usePkgInfo(g, sel ? sel.idx : 0, regTick);
@@ -76,7 +76,7 @@ export default function Inspector({ g, sel, bfs, hideDev, onClose, onReveal, vul
           </>)}
         </dl>
 
-        {i !== 0 && <SizeBox g={g} i={i} info={info} onRegistryChange={() => setRegTick((x) => x + 1)} />}
+        {i !== 0 && <SizeBox g={g} i={i} info={info} measured={pkgData && pkgData.source === 'disk' ? pkgData : null} onRegistryChange={() => setRegTick((x) => x + 1)} />}
 
         {i !== 0 && scanOn && <VulnList ids={vulnIds} />}
 
@@ -204,7 +204,7 @@ function LicenseValue({ lock, info }) {
   );
 }
 
-function SizeBox({ g, i, info, onRegistryChange }) {
+function SizeBox({ g, i, info, measured, onRegistryChange }) {
   const [tot, setTot] = useState({ status: 'idle' });
   const run = useRef(0);
   useEffect(() => { run.current++; setTot({ status: 'idle' }); }, [g, i, info]);
@@ -255,6 +255,13 @@ function SizeBox({ g, i, info, onRegistryChange }) {
       {bad.includes('offline') && <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-neutral-500"><WifiOff size={13} />{tr('Đang offline — chỉ hiện được số liệu đã lưu trong cache.', 'Offline — only cached figures can be shown.')}</p>}
       {!bad.includes('offline') && bad.includes('blocked') && <p className="mt-1.5 text-[12px] text-neutral-500">{tr(`Không kết nối được ${host}. Trong khung artifact kết nối ra ngoài bị chặn — hãy mở bản HTML standalone. Registry riêng cần cho phép CORS.`, `Could not reach ${host}. Outbound requests are blocked inside the artifact frame — open the standalone HTML. A private registry must allow CORS.`)}</p>}
       {bad.includes('error') && <p className="mt-1.5 text-[12px] text-red-300">{tr('Registry báo lỗi, thử lại sau.', 'The registry returned an error, try again later.')}</p>}
+      {measured && (
+        <p className="mt-1.5 text-[12px] text-neutral-400">
+          {Number.isNaN(measured.bytes[i])
+            ? tr('Không thấy gói này trong thư mục node_modules đã chọn.', 'This package was not found in the picked node_modules folder.')
+            : tr(`Đo thật trong node_modules: ${fmtBytes(measured.bytes[i])}${measured.copies[i] > 1 ? ` × ${measured.copies[i]} bản cài` : ''}`, `Measured in node_modules: ${fmtBytes(measured.bytes[i])}${measured.copies[i] > 1 ? ` × ${measured.copies[i]} copies` : ''}`)}
+        </p>
+      )}
       <RegistrySetting onChange={onRegistryChange} />
     </section>
   );

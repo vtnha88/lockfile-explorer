@@ -26,6 +26,11 @@ const VIEWS = {
     { run: `typeInto(document.querySelector('input[placeholder]'), 'react')`, until: `document.querySelectorAll('li button').length > 0` },
     { run: `document.querySelector('li button').click()`, until: `!!document.querySelector('aside')` }],
   treemap: [loadSample, { run: `document.querySelectorAll('[role=tab]')[1].click()`, until: `!!document.getElementById('treemap-svg')` }],
+  'size-source': [loadSample, { run: `document.querySelectorAll('[role=tab]')[1].click()`, until: `!!document.getElementById('treemap-svg')` },
+    { run: `document.querySelectorAll('[role=radio]')[1].click()`, until: `$btn(/node_modules/) != null` }],
+  'size-treemap': [loadSample, { run: `document.querySelectorAll('[role=tab]')[1].click()`, until: `!!document.getElementById('treemap-svg')` },
+    { run: `document.querySelectorAll('[role=radio]')[1].click()`, until: `$btn(/registry/) != null` },
+    { run: `$btn(/registry/).click()`, until: `!!document.getElementById('treemap-svg') || !!document.querySelector('[role=alert]')`, timeout: 60000 }],
   duplicates: [loadSample, { run: `$btn(/Find Duplicates/).click()`, until: `!!document.querySelector('section.absolute')` }],
 };
 
@@ -70,7 +75,7 @@ for (const theme of ['dark', 'light']) for (const lang of ['vi', 'en']) for (con
   if (!(await waitFor(`!!document.querySelector('header')`))) problems.push('app did not start');
   for (const s of steps) {
     try { await evaluate(s.run); } catch (e) { problems.push(`step failed: ${e.message}`); break; }
-    if (!(await waitFor(s.until))) { problems.push(`timed out waiting for: ${s.until}`); break; }
+    if (!(await waitFor(s.until, s.timeout))) { problems.push(`timed out waiting for: ${s.until}`); break; }
   }
   await sleep(600); // let canvas transitions settle
   const actual = await evaluate(`document.documentElement.dataset.theme + '/' + document.documentElement.lang`);
