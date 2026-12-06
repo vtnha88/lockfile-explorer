@@ -6,6 +6,10 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import vi from '../src/locales/vi.js';
+
+// buttons are found by their label in either language
+const DUP_LABEL = ['Find Duplicates', vi['Find Duplicates']].join('|');
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if (!existsSync(CHROME)) { console.error(`Chrome not found at ${CHROME} — set CHROME=...`); process.exit(1); }
@@ -33,7 +37,7 @@ const VIEWS = {
     { run: `$btn(/registry/).click()`, until: `!!document.getElementById('treemap-svg') || !!document.querySelector('[role=alert]')`, timeout: 60000 }],
   list: [loadSample, { run: `document.querySelectorAll('[role=tab]')[2].click()`, until: `!!document.querySelector('[role=table] [role=row]')` },
     { run: `document.querySelectorAll('[role=table] [role=row]')[2].click()`, until: `!!document.querySelector('aside h2')` }],
-  duplicates: [loadSample, { run: `$btn(/Find Duplicates|Tìm gói trùng/).click()`, until: `!!document.querySelector('section.absolute')` }],
+  duplicates: [loadSample, { run: `$btn(new RegExp(${JSON.stringify(DUP_LABEL)})).click()`, until: `!!document.querySelector('section.absolute')` }],
 };
 
 // ---- minimal CDP client
