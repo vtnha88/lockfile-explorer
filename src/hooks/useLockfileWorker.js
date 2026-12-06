@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { processRequest } from '../worker/lockfile.worker.js';
-import { tr } from '../lib/i18n.js';
+import { tr } from '../shared/i18n.js';
 
 /* global __WORKER_SOURCE__ */
 

@@ -1,7 +1,7 @@
 // Background thread: reads + parses lockfiles so the UI never freezes on a 10 MB file.
-import { detectAndParse, parseLockObject, transferList } from '../lib/lockfile.js';
-import { makeSampleLock } from '../lib/sample.js';
-import { tr, setLang } from '../lib/i18n.js';
+import { detectAndParse, parseLockObject, transferList } from '../core/parsers/index.js';
+import { makeSampleLock } from '../core/sample.js';
+import { tr, setLang } from '../shared/i18n.js';
 
 export async function processRequest(req, progress = () => {}) {
   const t0 = performance.now();

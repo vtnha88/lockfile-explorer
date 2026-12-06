@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { detectAndParse } from '../src/lib/lockfile.js';
-import { bfsFromRoot } from '../src/lib/graph.js';
-import { packageRows, toCSV, toJSON } from '../src/lib/report.js';
-import { diffGraphs } from '../src/lib/diff.js';
+import { detectAndParse } from '../src/core/parsers/index.js';
+import { bfsFromRoot } from '../src/core/graph.js';
+import { packageRows, toCSV, toJSON } from '../src/core/report.js';
+import { diffGraphs } from '../src/core/diff.js';
 
 const load = (f) => detectAndParse([{ name: f, text: readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8') }]);
 const g = load('npm-v3.json');

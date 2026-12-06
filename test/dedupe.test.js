@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { detectAndParse } from '../src/lib/lockfile.js';
-import { satisfies, suggest, overrideSnippet } from '../src/lib/dedupe.js';
+import { detectAndParse } from '../src/core/parsers/index.js';
+import { suggest, overrideSnippet } from '../src/core/dedupe.js';
+import { satisfies } from '../src/core/semver.js';
 
 test('satisfies: common range forms', () => {
   const T = [

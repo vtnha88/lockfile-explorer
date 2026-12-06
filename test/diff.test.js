@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { detectAndParse } from '../src/lib/lockfile.js';
-import { changedBelow } from '../src/lib/graph.js';
-import { diffGraphs, bumpKind, cmpSemver, sizeDelta } from '../src/lib/diff.js';
+import { detectAndParse } from '../src/core/parsers/index.js';
+import { changedBelow } from '../src/core/graph.js';
+import { diffGraphs, sizeDelta } from '../src/core/diff.js';
+import { bumpKind, cmpSemver } from '../src/core/semver.js';
 
 const load = (f) => detectAndParse([{ name: f, text: readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8') }]);
 const oldG = load('npm-v3.json'), newG = load('npm-v3-new.json');
@@ -53,5 +54,5 @@ test('sizeDelta: plus/minus/unknown, network failures abort', async () => {
   const SZ = { 'd@1.0.0': 100, 'a@2.0.0': 50, 'a@1.0.0': 30, 'c@1.1.0': 10, 'c@1.0.0': 5 }; // b, c@2 unknown
   const r = await sizeDelta(d, async (n, v) => (SZ[`${n}@${v}`] ? { bytes: SZ[`${n}@${v}`] } : null));
   assert.deepEqual(r, { plus: 160, minus: 35, net: 125, unknown: 2 });
-  await assert.rejects(sizeDelta(d, async () => { const e = new Error('blocked'); e.fatal = true; throw e; }), /blocked/);
+  await assert.rejects(sizeDelta(d, async () => { throw new Error('blocked'); }), /blocked/);
 });
