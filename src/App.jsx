@@ -100,7 +100,7 @@ export default function App() {
 
   const { bfs, tree, sel } = explorer;
   const banner = error || notice || (tree && tree.truncated
-    ? tr(`Đã chạm giới hạn ${fmt(NODE_BUDGET)} nút hiển thị — một số nhánh không được mở. Thu gọn bớt để mở tiếp.`, `Hit the ${fmt(NODE_BUDGET)} visible-node limit — some branches were not opened. Collapse some to open more.`)
+    ? tr('Hit the {0} visible-node limit — some branches were not opened. Collapse some to open more.', [fmt(NODE_BUDGET)])
     : '');
 
   return (

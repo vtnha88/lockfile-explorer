@@ -46,17 +46,17 @@ export default function ListView({ g, bfs, pkgData, vulns, selectedIdx, onSelect
   const last = Math.min(shown.length, Math.ceil((view.top + view.h) / ROW) + 10);
 
   const cols = [
-    ['name', tr('Gói', 'Package'), 'text-left'],
-    ['depth', tr('Độ sâu', 'Depth'), 'text-right'],
-    ['dependents', tr('Bị dùng bởi', 'Dependents'), 'text-right'],
+    ['name', tr('Package'), 'text-left'],
+    ['depth', tr('Depth'), 'text-right'],
+    ['dependents', tr('Dependents'), 'text-right'],
     ['transitive', 'Transitive', 'text-right'],
-    ...(pkgData ? [['sizeBytes', tr('Dung lượng', 'Size'), 'text-right']] : []),
+    ...(pkgData ? [['sizeBytes', tr('Size'), 'text-right']] : []),
     ['license', 'License', 'text-left'],
   ];
   const grid = pkgData ? 'grid-cols-[minmax(0,1fr)_64px_92px_92px_96px_150px]' : 'grid-cols-[minmax(0,1fr)_64px_92px_92px_150px]';
   const FILTERS = [
-    ['all', tr('Tất cả', 'All')], ['direct', tr('Trực tiếp', 'Direct')], ['dev', 'dev'], ['dup', tr('Trùng bản', 'Duplicated')],
-    ['cycle', tr('Vòng lặp', 'In cycle')], ['license', tr('License cần xem', 'License review')], ...(vulns && vulns.size ? [['vuln', tr('Lỗ hổng', 'Vulnerable')]] : []),
+    ['all', tr('All')], ['direct', tr('Direct')], ['dev', 'dev'], ['dup', tr('Duplicated')],
+    ['cycle', tr('In cycle')], ['license', tr('License review')], ...(vulns && vulns.size ? [['vuln', tr('Vulnerable')]] : []),
   ];
   const sortBy = (key) => setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: key === 'name' || key === 'license' ? 1 : -1 }));
 
@@ -65,16 +65,16 @@ export default function ListView({ g, bfs, pkgData, vulns, selectedIdx, onSelect
       <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 px-4 py-2.5">
         <label className="relative">
           <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500" />
-          <input value={q} onChange={(e) => { setQ(e.target.value); scroller.current.scrollTop = 0; }} placeholder={tr('Lọc theo tên', 'Filter by name')} aria-label={tr('Lọc theo tên', 'Filter by name')}
+          <input value={q} onChange={(e) => { setQ(e.target.value); scroller.current.scrollTop = 0; }} placeholder={tr('Filter by name')} aria-label={tr('Filter by name')}
             className="h-8 w-56 rounded-md border border-neutral-800 bg-neutral-900 pl-8 pr-2 text-[13px] text-neutral-100 outline-none focus:border-blue-500" />
         </label>
-        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr('Bộ lọc', 'Filter')}>
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr('Filter')}>
           {FILTERS.map(([id, text]) => (
             <button key={id} role="radio" aria-checked={only === id} onClick={() => { setOnly(id); scroller.current.scrollTop = 0; }}
               className={`h-8 rounded-md px-2.5 text-[12px] ${only === id ? 'bg-neutral-800 text-neutral-50' : 'text-neutral-400 hover:text-neutral-100'}`}>{text}</button>
           ))}
         </div>
-        <span className="ml-auto text-[12px] text-neutral-500">{tr(`${fmt(shown.length)} / ${fmt(rows.length)} gói`, `${fmt(shown.length)} / ${fmt(rows.length)} packages`)}</span>
+        <span className="ml-auto text-[12px] text-neutral-500">{tr('{0} / {1} packages', [fmt(shown.length), fmt(rows.length)])}</span>
       </div>
       <div className={`grid ${grid} gap-x-3 border-b border-neutral-800 px-4 py-1.5 text-[12px] text-neutral-500`} role="row">
         {cols.map(([key, text, align]) => (
@@ -94,7 +94,7 @@ export default function ListView({ g, bfs, pkgData, vulns, selectedIdx, onSelect
               <PackageDot g={g} i={r.idx} />
               <span className="truncate text-neutral-100">{r.name}</span>
               <span className="shrink-0 font-mono text-[12px] text-neutral-500">{r.version}</span>
-              {r.direct && <span className="shrink-0 rounded-full border border-blue-500/40 px-1.5 text-[11px] text-blue-300">{tr('trực tiếp', 'direct')}</span>}
+              {r.direct && <span className="shrink-0 rounded-full border border-blue-500/40 px-1.5 text-[11px] text-blue-300">{tr('direct')}</span>}
               {r.versionsInstalled > 1 && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 text-[11px] text-amber-300">×{r.versionsInstalled}</span>}
               {r.vulnerabilities && <span className="shrink-0 rounded-full bg-red-500/15 px-1.5 text-[11px] text-red-300">CVE</span>}
             </span>
@@ -105,7 +105,7 @@ export default function ListView({ g, bfs, pkgData, vulns, selectedIdx, onSelect
             <span className={`truncate text-[12px] ${r.licenseFlag === 'copyleft' ? 'text-red-300' : r.licenseFlag ? 'text-amber-300' : 'text-neutral-400'}`}>{r.license || '—'}</span>
           </button>
         ))}
-        {!shown.length && <p className="absolute inset-x-0 top-8 text-center text-[13px] text-neutral-500">{tr('Không có gói nào khớp.', 'No package matches.')}</p>}
+        {!shown.length && <p className="absolute inset-x-0 top-8 text-center text-[13px] text-neutral-500">{tr('No package matches.')}</p>}
       </div>
     </div>
   );

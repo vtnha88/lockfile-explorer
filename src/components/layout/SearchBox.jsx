@@ -51,7 +51,7 @@ export default function SearchBox({ g, bfs, onPick, onClear }) {
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
-        placeholder={tr('Tìm gói, ví dụ lodash', 'Search packages, e.g. lodash')}
+        placeholder={tr('Search packages, e.g. lodash')}
         autoComplete="off"
         spellCheck={false}
         role="combobox"
@@ -60,13 +60,13 @@ export default function SearchBox({ g, bfs, onPick, onClear }) {
         className="h-9 w-full rounded-md border border-neutral-800 bg-neutral-900 pl-9 pr-16 text-[16px] text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 sm:text-[14px]"
       />
       {q ? (
-        <button onClick={clear} className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100" aria-label={tr('Xoá tìm kiếm', 'Clear search')}><X size={15} /></button>
+        <button onClick={clear} className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100" aria-label={tr('Clear search')}><X size={15} /></button>
       ) : (
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-neutral-700 px-1.5 font-mono text-[11px] text-neutral-500">/</kbd>
       )}
       {open && q.trim() && (
         <ul id="pkg-search-list" role="listbox" className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-[320px] overflow-y-auto rounded-md border border-neutral-800 bg-neutral-950 py-1 shadow-2xl">
-          {matches.length === 0 && <li className="px-3 py-2 text-[13px] text-neutral-500">{tr('Không có gói nào khớp', 'No package matches')} “{q}”.</li>}
+          {matches.length === 0 && <li className="px-3 py-2 text-[13px] text-neutral-500">{tr('No package matches')} “{q}”.</li>}
           {matches.map((m, k) => (
             <li key={m.idx} role="option" aria-selected={k === active}>
               <button
@@ -77,7 +77,7 @@ export default function SearchBox({ g, bfs, onPick, onClear }) {
                 <i className={`h-1.5 w-1.5 shrink-0 rounded-full ${g.dev[m.idx] ? 'bg-violet-400' : 'bg-blue-400'}`} />
                 <span className="min-w-0 flex-1 truncate text-neutral-100">{g.name[m.idx]}</span>
                 <span className="whitespace-nowrap font-mono text-[12px] text-neutral-500">{g.version[m.idx]}</span>
-                <span className="whitespace-nowrap text-[12px] text-neutral-500">{m.dist === 999 ? tr('ẩn (dev)', 'hidden (dev)') : `${tr('độ sâu', 'depth')} ${m.dist}`}</span>
+                <span className="whitespace-nowrap text-[12px] text-neutral-500">{m.dist === 999 ? tr('hidden (dev)') : `${tr('depth')} ${m.dist}`}</span>
               </button>
             </li>
           ))}

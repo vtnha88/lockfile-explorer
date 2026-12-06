@@ -26,32 +26,32 @@ export default function DuplicatesPanel({ g, bfs, vulns, onReveal, onClose }) {
   const newestFirst = (a, b) => cmpSemver(g.version[b], g.version[a]);
 
   return (
-    <FloatingPanel icon={CopyIcon} tone={TONE} label={tr('Gói trùng phiên bản', 'Duplicate packages')} onClose={onClose} closeLabel={tr('Đóng bảng gói trùng', 'Close Find Duplicates')}
-      title={`${fmt(g.duplicates.length)} ${tr('thư viện bị cài nhiều phiên bản', 'libraries installed in several versions')}`}
-      subtitle={tr(`${fmt(extra)} bản cài thừa · viền cam trên sơ đồ`, `${fmt(extra)} extra copies · orange outline on the tree`)}>
+    <FloatingPanel icon={CopyIcon} tone={TONE} label={tr('Duplicate packages')} onClose={onClose} closeLabel={tr('Close Find Duplicates')}
+      title={`${fmt(g.duplicates.length)} ${tr('libraries installed in several versions')}`}
+      subtitle={tr('{0} extra copies · orange outline on the tree', [fmt(extra)])}>
 
       {snippet && (
         <div className="border-b border-neutral-800 px-3 py-2 text-[12px]">
           <p className="flex items-start gap-1.5 text-neutral-300"><Wand2 size={13} className="mt-0.5 shrink-0 text-green-400" />
-            <span>{tr(`Gộp được ${snippet.count}/${g.duplicates.length} thư viện mà không vi phạm khoảng phiên bản nào.`, `${snippet.count}/${g.duplicates.length} libraries can be merged without breaking any requested range.`)}
-              {snippet.tryFirst && <> {tr('Thử trước:', 'Try first:')} <code className="rounded bg-neutral-900 px-1 font-mono">{snippet.tryFirst}</code>.</>}</span></p>
+            <span>{tr('{0}/{1} libraries can be merged without breaking any requested range.', [snippet.count, g.duplicates.length])}
+              {snippet.tryFirst && <> {tr('Try first:')} <code className="rounded bg-neutral-900 px-1 font-mono">{snippet.tryFirst}</code>.</>}</span></p>
           <div className="relative mt-1.5">
             <pre className="max-h-32 overflow-auto rounded border border-neutral-800 bg-neutral-900 p-2 font-mono text-[11px] text-neutral-300">{JSON.stringify(snippet.json, null, 2)}</pre>
-            <CopyButton text={JSON.stringify(snippet.json, null, 2)} label={tr('Copy đoạn cấu hình', 'Copy snippet')} size={13} className="!absolute right-1 top-1 !h-7 !w-7" />
+            <CopyButton text={JSON.stringify(snippet.json, null, 2)} label={tr('Copy snippet')} size={13} className="!absolute right-1 top-1 !h-7 !w-7" />
           </div>
-          <p className="mt-1 text-neutral-500">{tr(`Dán vào ${snippet.file} rồi chạy ${snippet.then}.`, `Add to ${snippet.file}, then run ${snippet.then}.`)}</p>
+          <p className="mt-1 text-neutral-500">{tr('Add to {0}, then run {1}.', [snippet.file, snippet.then])}</p>
         </div>
       )}
       {g.duplicates.length > 8 && <div className="border-b border-neutral-800 p-2"><FilterInput value={q} onChange={setQ} /></div>}
 
       <ul className="min-h-0 flex-1 overflow-y-auto py-1">
-        {g.duplicates.length === 0 && <li className="px-3 py-3 text-[13px] text-neutral-400">{tr('Không có thư viện nào bị cài nhiều phiên bản.', 'No library is installed in more than one version.')}</li>}
+        {g.duplicates.length === 0 && <li className="px-3 py-3 text-[13px] text-neutral-400">{tr('No library is installed in more than one version.')}</li>}
         {list.map((d) => (
           <li key={d.name}>
             <button onClick={() => toggle(d.name)} aria-expanded={open.has(d.name)} className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-[13px] hover:bg-neutral-900">
               {open.has(d.name) ? <ChevronDown size={13} className="text-neutral-500" /> : <ChevronRight size={13} className="text-neutral-500" />}
               <span className="min-w-0 flex-1 truncate text-neutral-100">{d.name}</span>
-              <span className="whitespace-nowrap rounded-full bg-amber-500/15 px-1.5 text-[12px] text-amber-300">{d.ids.length} {tr('bản', 'versions')}</span>
+              <span className="whitespace-nowrap rounded-full bg-amber-500/15 px-1.5 text-[12px] text-amber-300">{d.ids.length} {tr('versions')}</span>
             </button>
             {open.has(d.name) && (
               <ul className="pb-1 pl-8 pr-3">
@@ -65,7 +65,7 @@ export default function DuplicatesPanel({ g, bfs, vulns, onReveal, onClose }) {
                           {g.dev[i] ? <span className="ml-1.5 text-violet-300">dev</span> : null}
                           {vulns && vulns.has(i) ? <span className="ml-1.5 text-red-400">CVE</span> : null}
                         </span>
-                        <span className="whitespace-nowrap text-neutral-500">{users} {tr('gói dùng', users === 1 ? 'dependent' : 'dependents')}{bfs.dist[i] >= 0 ? ` · ${tr('sâu', 'depth')} ${bfs.dist[i]}` : ''}</span>
+                        <span className="whitespace-nowrap text-neutral-500">{users} {users === 1 ? tr('dependent') : tr('dependents')}{bfs.dist[i] >= 0 ? ` · ${tr('depth')} ${bfs.dist[i]}` : ''}</span>
                       </button>
                     </li>
                   );

@@ -41,13 +41,13 @@ function nodeStyle(n, s) {
   else if (hover) stroke = C.borderHover;
   else if (i === 0) stroke = C.rootBorder;
   let chip = null, chipBg = C.chipBg, chipFg = C.chipFg;
-  if (n.cycle) { chip = tr('↻ vòng lặp', '↻ cycle'); chipBg = C.cycleBg; chipFg = C.cycleFg; }
+  if (n.cycle) { chip = tr('↻ cycle'); chipBg = C.cycleBg; chipFg = C.cycleFg; }
   else if (!n.expanded && n.total > 0) { chip = `+${n.total} deps`; if (n.deduped) { chipBg = C.mutedBg; chipFg = C.muted; } }
-  else if (n.expanded && n.hidden > 0) { chip = tr(`${n.hidden} ẩn`, `${n.hidden} hidden`); chipBg = C.mutedBg; chipFg = C.muted; }
+  else if (n.expanded && n.hidden > 0) { chip = tr('{0} hidden', [n.hidden]); chipBg = C.mutedBg; chipFg = C.muted; }
   if (below && chip) { chipBg = C.diffChipBg; chipFg = C.added; chip = '± ' + chip; }
-  let sub = i === 0 ? `root · ${fmt(g.meta.packages)} ${tr('gói', 'packages')}` : (g.version[i] || '—') + (g.dev[i] ? ' · dev' : '');
-  if (dup) sub += ` · ${g.dupCount[i]} ${tr('bản', 'versions')}`;
-  if (dm) sub += dm === 'added' ? ` · ${tr('mới', 'new')}` : dm === 'major' ? ` · ${tr('lên major', 'major')}` : ` · ${tr('đổi bản', 'updated')}`;
+  let sub = i === 0 ? `root · ${fmt(g.meta.packages)} ${tr('packages')}` : (g.version[i] || '—') + (g.dev[i] ? ' · dev' : '');
+  if (dup) sub += ` · ${g.dupCount[i]} ${tr('versions')}`;
+  if (dm) sub += dm === 'added' ? ` · ${tr('new')}` : dm === 'major' ? ` · ${tr('major')}` : ` · ${tr('updated')}`;
   const v = vulns && vulns.get(i);
   return {
     alpha, stroke, lw, dashed: n.cycle || n.deduped, onPath, isTarget,
@@ -165,8 +165,8 @@ const PAD = 40, HEAD = 56;
 function headerText(s, list) {
   const g = s.g;
   const d = new Date();
-  const date = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
-  return [`${g.name[0]} — ${tr('cây dependencies', 'dependency tree')}`, tr(`${fmt(list.length)} nút đang mở · ${fmt(g.meta.packages)} gói · ${g.meta.format} · xuất ngày ${date}`, `${fmt(list.length)} open nodes · ${fmt(g.meta.packages)} packages · ${g.meta.format} · exported ${d.toISOString().slice(0, 10)}`)];
+  const date = d.toISOString().slice(0, 10);
+  return [`${g.name[0]} — ${tr('dependency tree')}`, tr('{0} open nodes · {1} packages · {2} · exported {3}', [fmt(list.length), fmt(g.meta.packages), g.meta.format, date])];
 }
 
 /** Full expanded tree → PNG blob at up to 2×. Tries a large canvas first, then the size every browser accepts. */
@@ -175,7 +175,7 @@ export async function exportTreePNG(list, byKey, s) {
     const r = await renderPNG(list, byKey, s, side, area);
     if (r) return r;
   }
-  throw new Error(tr('Trình duyệt không tạo được PNG cho cây lớn như vậy — hãy dùng SVG.', 'The browser cannot make a PNG of a tree this large — use SVG instead.'));
+  throw new Error(tr('The browser cannot make a PNG of a tree this large — use SVG instead.'));
 }
 
 function renderPNG(list, byKey, s, maxSide, maxArea) {

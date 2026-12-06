@@ -6,10 +6,10 @@ import { licenseFlag } from '../../shared/license.js';
 
 const FLAG_ORDER = ['copyleft', 'weak', 'custom', 'none'];
 const FLAG_UI = {
-  copyleft: ['text-red-300', () => tr('Copyleft (GPL, AGPL…)', 'Copyleft (GPL, AGPL…)')],
-  weak: ['text-amber-300', () => tr('Copyleft yếu (LGPL, MPL…)', 'Weak copyleft (LGPL, MPL…)')],
-  custom: ['text-amber-300', () => tr('License riêng / UNLICENSED', 'Custom / UNLICENSED')],
-  none: ['text-neutral-300', () => tr('Không khai báo license', 'No license declared')],
+  copyleft: ['text-red-300', () => tr('Copyleft (GPL, AGPL…)')],
+  weak: ['text-amber-300', () => tr('Weak copyleft (LGPL, MPL…)')],
+  custom: ['text-amber-300', () => tr('Custom / UNLICENSED')],
+  none: ['text-neutral-300', () => tr('No license declared')],
 };
 
 /** Project-wide license review, grouped by licenseFlag(); click a package to select it. */
@@ -31,10 +31,10 @@ export default function LicensePanel({ g, data, onPick, selectedIdx }) {
   const partial = checked < g.name.length - 1;
   return (
     <section className="border-b border-neutral-800 px-4 py-3">
-      <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-neutral-200"><Scale size={14} />{tr('License đáng chú ý', 'Licenses to review')}
+      <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-neutral-200"><Scale size={14} />{tr('Licenses to review')}
         <span className={`ml-auto rounded-full px-1.5 text-[12px] font-normal ${flagged ? 'bg-amber-500/15 text-amber-300' : 'bg-neutral-800 text-neutral-400'}`}>{flagged}</span></h3>
-      {!flagged && <p className="mt-1 text-[12px] text-neutral-500">{tr('Không thấy GPL/AGPL, license riêng hay gói thiếu license.', 'No GPL/AGPL, custom licenses or packages without a license found.')}</p>}
-      {partial && <p className="mt-1 text-[12px] text-amber-300/80">{tr(`Chỉ xét được ${fmt(checked)}/${fmt(g.name.length - 1)} gói — số còn lại không có thông tin license.`, `Only ${fmt(checked)}/${fmt(g.name.length - 1)} packages could be checked — the rest have no license information.`)}</p>}
+      {!flagged && <p className="mt-1 text-[12px] text-neutral-500">{tr('No GPL/AGPL, custom licenses or packages without a license found.')}</p>}
+      {partial && <p className="mt-1 text-[12px] text-amber-300/80">{tr('Only {0}/{1} packages could be checked — the rest have no license information.', [fmt(checked), fmt(g.name.length - 1)])}</p>}
       <ul className="mt-1.5 space-y-0.5">
         {FLAG_ORDER.filter((k) => groups[k].length).map((k) => (
           <li key={k}>

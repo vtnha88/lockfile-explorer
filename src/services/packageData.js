@@ -79,7 +79,7 @@ export async function loadFromDisk(g, files, onProgress = () => {}) {
     if (f.path === root + '/package.json') r.pkg = f;
     if (++n % 5000 === 0) onProgress(n, files.length, 'scan');
   }
-  if (!roots.size) throw new Error(tr('Thư mục này không có node_modules. Hãy chọn thư mục node_modules hoặc thư mục dự án chứa nó.', 'No node_modules found in that folder. Pick node_modules itself or the project folder containing it.'));
+  if (!roots.size) throw new Error(tr('No node_modules found in that folder. Pick node_modules itself or the project folder containing it.'));
 
   const idxOf = new Map();
   for (let i = 1; i < g.name.length; i++) idxOf.set(`${g.name[i]}@${g.version[i]}`, i);

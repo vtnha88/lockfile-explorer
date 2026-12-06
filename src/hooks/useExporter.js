@@ -16,7 +16,7 @@ export function useExporter({ g, bfs, tab, treeRef, extras, onError, notify }) {
   const base = () => slug(g.name[0]);
 
   const exportImage = async (kind) => {
-    if (tab === 'list') { notify(tr('Tab Danh sách không có hình để xuất — dùng Báo cáo CSV/JSON.', 'The List tab has no picture to export — use the CSV/JSON report.')); return; }
+    if (tab === 'list') { notify(tr('The List tab has no picture to export — use the CSV/JSON report.')); return; }
     setExporting(true);
     try {
       if (tab === 'graph') {
@@ -24,12 +24,12 @@ export function useExporter({ g, bfs, tab, treeRef, extras, onError, notify }) {
         if (kind === 'svg') await saveFile(name + '.svg', new Blob([treeRef.current.exportSVG()], { type: 'image/svg+xml' }));
         else {
           const { blob, scale } = await treeRef.current.exportPNG();
-          if (scale < 1) notify(tr(`Cây đang mở quá lớn nên PNG chỉ xuất ở ${Math.round(scale * 100)}% — dùng SVG để giữ nét.`, `The open tree is too large, so the PNG was exported at ${Math.round(scale * 100)}% — use SVG for full sharpness.`));
+          if (scale < 1) notify(tr('The open tree is too large, so the PNG was exported at {0}% — use SVG for full sharpness.', [Math.round(scale * 100)]));
           await saveFile(name + '.png', blob);
         }
       } else {
         const el = document.getElementById(TREEMAP_SVG_ID);
-        if (!el) throw new Error(tr('Chưa có treemap để xuất — hãy chọn nguồn dung lượng trước.', 'No treemap to export yet — pick a size source first.'));
+        if (!el) throw new Error(tr('No treemap to export yet — pick a size source first.'));
         const str = svgElementToString(el), name = base() + '-treemap';
         if (kind === 'svg') await saveFile(name + '.svg', new Blob([str], { type: 'image/svg+xml' }));
         else await saveFile(name + '.png', await svgStringToPng(str, el.width.baseVal.value, el.height.baseVal.value, 2));

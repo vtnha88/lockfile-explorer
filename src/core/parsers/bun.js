@@ -16,7 +16,7 @@ export function splitBunKey(key) {
 export function parseBun(text, file) {
   let j;
   try { j = JSON.parse(text.replace(/,(\s*[}\]])/g, '$1')); }
-  catch (e) { throw new Error(`${file}: ${tr('bun.lock không hợp lệ', 'invalid bun.lock')} (${e.message})`); }
+  catch (e) { throw new Error(`${file}: ${tr('invalid bun.lock')} (${e.message})`); }
   const pk = j.packages || {};
   const ws = (j.workspaces && j.workspaces['']) || {};
   const identOf = (k) => { const id = String((pk[k] || [])[0] || k); const at = id.lastIndexOf('@'); return at > 0 ? [id.slice(0, at), id.slice(at + 1)] : [id, '']; };

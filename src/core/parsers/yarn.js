@@ -38,7 +38,7 @@ export function parseYarn(text, pkgJson, file) {
       }
     }
   }
-  if (!list.length) throw new Error(`${file}: ${tr('yarn.lock rỗng hoặc sai định dạng', 'yarn.lock is empty or malformed')}`);
+  if (!list.length) throw new Error(`${file}: ${tr('yarn.lock is empty or malformed')}`);
 
   const g = new GraphBuilder();
   const rootEntry = list.find((e) => e.descs.some((d) => d.includes('@workspace:.')));

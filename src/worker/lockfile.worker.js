@@ -8,13 +8,13 @@ export async function processRequest(req, progress = () => {}) {
   let result;
   if (req.type === 'sample') {
     if (req.lang) setLang(req.lang, false);
-    progress(tr('Đang sinh dữ liệu mẫu…', 'Generating sample data…'));
+    progress(tr('Generating sample data…'));
     result = parseLockObject(makeSampleLock(), null, 'sample/package-lock.json');
   } else {
     if (req.lang) setLang(req.lang, false);
-    progress(tr('Đang đọc file…', 'Reading files…'));
+    progress(tr('Reading files…'));
     const texts = await Promise.all(req.files.map(async (f) => ({ name: f.name, text: await f.text() })));
-    progress(tr('Đang phân tích cây phụ thuộc…', 'Analysing the dependency tree…'));
+    progress(tr('Analysing the dependency tree…'));
     result = detectAndParse(texts);
   }
   result.meta.parseMs = performance.now() - t0;

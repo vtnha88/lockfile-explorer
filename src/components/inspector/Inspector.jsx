@@ -20,9 +20,9 @@ function badgesOf(g, i, vulnIds) {
   if (g.rootKind[i]) b.push([`direct · ${KIND_LABEL[g.rootKind[i]]}`, 'border-blue-500/40 text-blue-300']);
   if (g.dev[i]) b.push(['dev', 'border-violet-500/40 text-violet-300']);
   if (g.optional[i]) b.push(['optional', 'border-neutral-600 text-neutral-300']);
-  if (g.inCycle[i]) b.push([tr('nằm trong vòng lặp', 'in a cycle'), 'border-red-500/40 text-red-300']);
-  if (g.dupCount[i] > 1) b.push([tr(`${g.dupCount[i]} phiên bản trong dự án`, `${g.dupCount[i]} versions in project`), 'border-amber-500/40 text-amber-300']);
-  if (vulnIds && vulnIds.length) b.push([tr(`${vulnIds.length} lỗ hổng`, `${vulnIds.length} vulnerabilities`), 'border-red-500/50 bg-red-500/10 text-red-300']);
+  if (g.inCycle[i]) b.push([tr('in a cycle'), 'border-red-500/40 text-red-300']);
+  if (g.dupCount[i] > 1) b.push([tr('{0} versions in project', [g.dupCount[i]]), 'border-amber-500/40 text-amber-300']);
+  if (vulnIds && vulnIds.length) b.push([tr('{0} vulnerabilities', [vulnIds.length]), 'border-red-500/50 bg-red-500/10 text-red-300']);
   return b;
 }
 
@@ -41,23 +41,23 @@ export default function Inspector({ g, bfs, sel, hideDev, pkgData, scanOn, vulnI
   const dependents = dependentsOf(g, i);
   const badges = badgesOf(g, i, vulnIds);
   const stats = [
-    [tr('Phụ thuộc trực tiếp', 'Direct dependencies'), deps.length],
-    [tr('Transitive (duy nhất)', 'Transitive (unique)'), g.transitive[i] >= 0 ? g.transitive[i] : '—'],
-    [tr('Bị phụ thuộc bởi', 'Depended on by'), dependents.length],
-    [tr('Độ sâu ngắn nhất', 'Shortest depth'), bfs.dist[i] >= 0 ? bfs.dist[i] : tr('ẩn', 'hidden')],
+    [tr('Direct dependencies'), deps.length],
+    [tr('Transitive (unique)'), g.transitive[i] >= 0 ? g.transitive[i] : '—'],
+    [tr('Depended on by'), dependents.length],
+    [tr('Shortest depth'), bfs.dist[i] >= 0 ? bfs.dist[i] : tr('hidden')],
   ];
 
   return (
-    <aside aria-label={tr('Chi tiết gói', 'Package details')}
+    <aside aria-label={tr('Package details')}
       className="fixed inset-x-0 bottom-0 z-30 flex max-h-[62%] flex-col border-t border-neutral-800 bg-neutral-950 shadow-2xl md:static md:z-auto md:max-h-none md:w-[360px] md:shrink-0 md:border-l md:border-t-0 md:shadow-none">
       <header className="flex items-start gap-2 border-b border-neutral-800 px-4 py-3">
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-[17px] font-semibold leading-tight tracking-tight text-neutral-50">{g.name[i]}</h2>
-          <p className="mt-0.5 font-mono text-[13px] text-neutral-400">{g.version[i] || tr('không có version', 'no version')}</p>
+          <p className="mt-0.5 font-mono text-[13px] text-neutral-400">{g.version[i] || tr('no version')}</p>
         </div>
-        <CopyButton text={shareUrl} icon={Link2} label={tr('Copy link tới gói này (người nhận cần thả cùng lockfile)', 'Copy a link to this package (the recipient drops the same lockfile)')} />
+        <CopyButton text={shareUrl} icon={Link2} label={tr('Copy a link to this package (the recipient drops the same lockfile)')} />
         <CopyButton text={label(g, i)} icon={Copy} label="Copy name@version" />
-        <IconButton label={tr('Đóng', 'Close')} onClick={onClose}><X size={17} /></IconButton>
+        <IconButton label={tr('Close')} onClick={onClose}><X size={17} /></IconButton>
       </header>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 text-[13px]">
@@ -90,8 +90,8 @@ export default function Inspector({ g, bfs, sel, hideDev, pkgData, scanOn, vulnI
 
         <section>
           <h3 className="mb-2 flex items-center justify-between text-[12px] font-medium text-neutral-400">
-            <span>{tr('Đường dẫn từ root', 'Path from root')}{sel.key ? '' : tr(' (ngắn nhất)', ' (shortest)')}</span>
-            {i !== 0 && <button onClick={() => onReveal(i)} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-blue-400 hover:bg-neutral-800"><Crosshair size={13} />{tr('Hiện trên sơ đồ', 'Show on tree')}</button>}
+            <span>{tr('Path from root')}{sel.key ? '' : tr(' (shortest)')}</span>
+            {i !== 0 && <button onClick={() => onReveal(i)} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-blue-400 hover:bg-neutral-800"><Crosshair size={13} />{tr('Show on tree')}</button>}
           </h3>
           <ol className="flex flex-wrap items-center gap-1">
             {path.map((p, k) => (
@@ -103,8 +103,8 @@ export default function Inspector({ g, bfs, sel, hideDev, pkgData, scanOn, vulnI
           </ol>
         </section>
 
-        <PackageList title={tr('Dependents — gói phụ thuộc trực tiếp vào nó', 'Dependents — packages that depend on it directly')} items={dependents} g={g} onPick={onReveal} hideDev={hideDev} />
-        <PackageList title={tr('Dependencies trực tiếp', 'Direct dependencies')} items={deps} g={g} onPick={onReveal} hideDev={hideDev} />
+        <PackageList title={tr('Dependents — packages that depend on it directly')} items={dependents} g={g} onPick={onReveal} hideDev={hideDev} />
+        <PackageList title={tr('Dependencies (direct)')} items={deps} g={g} onPick={onReveal} hideDev={hideDev} />
       </div>
     </aside>
   );

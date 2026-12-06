@@ -8,22 +8,22 @@ const outline = 'flex h-9 items-center gap-1.5 rounded-md border border-neutral-
 
 function ExportGroup({ exporting, onImage, onReport }) {
   return (
-    <div className="flex items-center overflow-hidden rounded-md border border-neutral-800 text-[13px]" role="group" aria-label={tr('Export sơ đồ', 'Export diagram')}>
+    <div className="flex items-center overflow-hidden rounded-md border border-neutral-800 text-[13px]" role="group" aria-label={tr('Export diagram')}>
       <span className="flex h-9 items-center gap-1.5 border-r border-neutral-800 px-2.5 text-neutral-400">
         {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}<span className="hidden md:inline">Export</span>
       </span>
       <button disabled={exporting} onClick={() => onImage('svg')} className={cell}>SVG</button>
       <button disabled={exporting} onClick={() => onImage('png')} className={`border-l border-neutral-800 ${cell}`}>PNG</button>
-      <span className="hidden h-9 border-l border-neutral-800 px-2.5 leading-9 text-neutral-500 2xl:inline-block">{tr('Báo cáo', 'Report')}</span>
-      <button onClick={() => onReport('csv')} title={tr('Mỗi gói một dòng — mở bằng Excel/Sheets', 'One row per package — opens in Excel/Sheets')} className={cell}>CSV</button>
-      <button onClick={() => onReport('json')} title={tr('Tổng quan, gói trùng + gợi ý, so sánh và danh sách gói', 'Summary, duplicates + suggestions, comparison and package list')} className={`border-l border-neutral-800 ${cell}`}>JSON</button>
+      <span className="hidden h-9 border-l border-neutral-800 px-2.5 leading-9 text-neutral-500 2xl:inline-block">{tr('Report')}</span>
+      <button onClick={() => onReport('csv')} title={tr('One row per package — opens in Excel/Sheets')} className={cell}>CSV</button>
+      <button onClick={() => onReport('json')} title={tr('Summary, duplicates + suggestions, comparison and package list')} className={`border-l border-neutral-800 ${cell}`}>JSON</button>
     </div>
   );
 }
 
 /** meta: graph meta or null (start screen). */
 export default function AppHeader({ meta, tab, setTab, exporter, onOpenFile, prefs }) {
-  const themeLabel = prefs.theme === 'dark' ? tr('Giao diện sáng', 'Light theme') : tr('Giao diện tối', 'Dark theme');
+  const themeLabel = prefs.theme === 'dark' ? tr('Light theme') : tr('Dark theme');
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-neutral-800 px-4">
       <div className="flex items-center gap-2">
@@ -40,13 +40,13 @@ export default function AppHeader({ meta, tab, setTab, exporter, onOpenFile, pre
       <div className="ml-auto flex items-center gap-2">
         {meta && (<>
           <Segmented role="tablist" value={tab} onChange={setTab} size="h-8 px-3 text-[13px]" labelClass="hidden whitespace-nowrap lg:inline"
-            options={[['graph', tr('Sơ đồ cây', 'Tree'), Network], ['treemap', tr('Phân bổ', 'Breakdown'), LayoutGrid], ['list', tr('Danh sách', 'List'), ListIcon]]} />
+            options={[['graph', tr('Tree'), Network], ['treemap', tr('Breakdown'), LayoutGrid], ['list', tr('List'), ListIcon]]} />
           <ExportGroup exporting={exporter.exporting} onImage={exporter.exportImage} onReport={exporter.exportReport} />
-          <button onClick={onOpenFile} title={tr('Mở file khác', 'Open another file')} aria-label={tr('Mở file khác', 'Open another file')} className={`${outline} px-3`}>
-            <Upload size={14} /><span className="hidden whitespace-nowrap 2xl:inline">{tr('Mở file khác', 'Open another file')}</span>
+          <button onClick={onOpenFile} title={tr('Open another file')} aria-label={tr('Open another file')} className={`${outline} px-3`}>
+            <Upload size={14} /><span className="hidden whitespace-nowrap 2xl:inline">{tr('Open another file')}</span>
           </button>
         </>)}
-        <button onClick={prefs.toggleLang} title={tr('Chuyển sang tiếng Anh', 'Switch to Vietnamese')} aria-label={tr('Ngôn ngữ', 'Language')} className={`${outline} px-2.5`}>
+        <button onClick={prefs.toggleLang} title={tr('Switch to Vietnamese')} aria-label={tr('Language')} className={`${outline} px-2.5`}>
           <Languages size={14} /><span className="font-mono text-[12px] uppercase">{prefs.lang}</span>
         </button>
         <button onClick={prefs.toggleTheme} title={themeLabel} aria-label={themeLabel} className={`${outline} w-9 justify-center`}>

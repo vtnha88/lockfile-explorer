@@ -67,7 +67,7 @@ function TreeCanvas({ g, tree, selectedKey, highlightKeys, targetIdx, onNodeClic
     ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * t.x, dpr * t.y);
     const view = { x0: -t.x / k - NW, x1: (w - t.x) / k + 8, y0: -t.y / k - NH, y1: (h - t.y) / k + NH, k };
     const drawn = drawScene(ctx, st.list, st.byKey, { ...st.props, hoverKey: st.hover && st.hover.n.key }, view, st.fit);
-    if (statsRef.current) statsRef.current.textContent = tr(`${fmt(st.list.length)} nút · ${fmt(drawn)} trong khung · ${(performance.now() - t0).toFixed(1)} ms/khung`, `${fmt(st.list.length)} nodes · ${fmt(drawn)} in view · ${(performance.now() - t0).toFixed(1)} ms/frame`);
+    if (statsRef.current) statsRef.current.textContent = tr('{0} nodes · {1} in view · {2} ms/frame', [fmt(st.list.length), fmt(drawn), (performance.now() - t0).toFixed(1)]);
     if (st.anim) schedule();
   }
 
@@ -188,17 +188,17 @@ function TreeCanvas({ g, tree, selectedKey, highlightKeys, targetIdx, onNodeClic
         onMouseLeave={() => { st.hover = null; schedule(); }}
         onClick={onClick}
         role="img"
-        aria-label={tr('Sơ đồ cây dependencies. Kéo để di chuyển, cuộn để phóng to, click vào gói để mở.', 'Dependency tree. Drag to pan, scroll to zoom, click a package to expand it.')}
+        aria-label={tr('Dependency tree. Drag to pan, scroll to zoom, click a package to expand it.')}
       />
       <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-neutral-800 bg-neutral-950/85 px-2.5 py-1 font-mono text-[12px] text-neutral-500 backdrop-blur">
         <span ref={statsRef} />
       </div>
       <TreeLegend dupMode={dupMode} diff={diff} vulns={vulns} />
       <div className="absolute bottom-3 right-3 flex overflow-hidden rounded-md border border-neutral-800 bg-neutral-950/90 backdrop-blur">
-        <button className={btn} onClick={run('in')} aria-label={tr('Phóng to', 'Zoom in')} title={tr('Phóng to', 'Zoom in')}><Plus size={16} /></button>
-        <button className={btn} onClick={run('out')} aria-label={tr('Thu nhỏ', 'Zoom out')} title={tr('Thu nhỏ', 'Zoom out')}><Minus size={16} /></button>
-        <button className={btn} onClick={run('fit')} aria-label={tr('Vừa khung', 'Fit to view')} title={tr('Vừa khung', 'Fit to view')}><Maximize2 size={15} /></button>
-        <button className={btn} onClick={run('root')} aria-label={tr('Về root', 'Back to root')} title={tr('Về root', 'Back to root')}><Home size={15} /></button>
+        <button className={btn} onClick={run('in')} aria-label={tr('Zoom in')} title={tr('Zoom in')}><Plus size={16} /></button>
+        <button className={btn} onClick={run('out')} aria-label={tr('Zoom out')} title={tr('Zoom out')}><Minus size={16} /></button>
+        <button className={btn} onClick={run('fit')} aria-label={tr('Fit to view')} title={tr('Fit to view')}><Maximize2 size={15} /></button>
+        <button className={btn} onClick={run('root')} aria-label={tr('Back to root')} title={tr('Back to root')}><Home size={15} /></button>
       </div>
     </div>
   );

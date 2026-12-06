@@ -38,7 +38,7 @@ export default function TreemapView({ g, bfs, focus, setFocus, onSelect, selecte
   const W = useMemo(() => (bytesMode ? spanningBytes(bfs, data) : span.size), [bytesMode, bfs, data, span]);
   const own = (i) => (bytesMode ? (Number.isNaN(data.bytes[i]) ? 0 : data.bytes[i]) : 1);
   const show = (v) => (bytesMode ? fmtBytes(v) : fmt(v));
-  const showLong = (v) => (bytesMode ? fmtBytes(v) : tr(`${fmt(v)} gói`, `${fmt(v)} packages`));
+  const showLong = (v) => (bytesMode ? fmtBytes(v) : tr('{0} packages', [fmt(v)]));
 
   const kids = useMemo(() => (bytesMode ? span.kids.map((k) => k.slice().sort((a, b) => W[b] - W[a])) : span.kids), [bytesMode, span, W]);
   const total = W[f] - own(f);
@@ -76,16 +76,16 @@ export default function TreemapView({ g, bfs, focus, setFocus, onSelect, selecte
               ))}
             </nav>
             <div className="flex items-center gap-2 text-[12px]">
-              <span className="text-neutral-500">{tr('Đếm theo', 'Measure')}</span>
-              <Segmented label={tr('Đếm theo', 'Measure')} value={metric} onChange={setMetric}
-                options={[['count', tr('Số gói', 'Packages')], ['bytes', tr('Dung lượng', 'Size')]]} />
+              <span className="text-neutral-500">{tr('Measure')}</span>
+              <Segmented label={tr('Measure')} value={metric} onChange={setMetric}
+                options={[['count', tr('Packages')], ['bytes', tr('Size')]]} />
             </div>
           </div>
           {!needData && (
             <h2 className="mt-1 text-[17px] font-semibold tracking-tight text-neutral-100">
               {branches.length
-                ? tr(`${g.name[f]} kéo theo ${showLong(total)}; ${Math.min(3, branches.length)} nhánh lớn nhất chiếm ${pct(top3, total)}`, `${g.name[f]} pulls in ${showLong(total)}; the ${Math.min(3, branches.length)} largest branches account for ${pct(top3, total)}`)
-                : <>{g.name[f]} {tr('không có dependency nào', 'has no dependencies')}</>}
+                ? tr('{0} pulls in {1}; the {2} largest branches account for {3}', [g.name[f], showLong(total), Math.min(3, branches.length), pct(top3, total)])
+                : <>{g.name[f]} {tr('has no dependencies')}</>}
             </h2>
           )}
           {bytesMode && <SizeSourceLine data={data} onClear={onClearData} />}
@@ -123,14 +123,14 @@ export default function TreemapView({ g, bfs, focus, setFocus, onSelect, selecte
               })}
             </svg>
           )}
-          {!needData && !branches.length && <p className="absolute inset-0 grid place-items-center text-sm text-neutral-500">{tr('Gói này là lá — không có gì bên dưới.', 'This package is a leaf — nothing below it.')}</p>}
+          {!needData && !branches.length && <p className="absolute inset-0 grid place-items-center text-sm text-neutral-500">{tr('This package is a leaf — nothing below it.')}</p>}
           {tip && !needData && (
             <div className="pointer-events-none absolute z-10 max-w-[280px] rounded-md border border-neutral-700 bg-neutral-900/95 px-3 py-2 text-[13px] shadow-lg"
               style={{ left: Math.min(tip.x + 14, size.w - 290), top: Math.min(tip.y + 14, size.h - 90) }}>
               <div className="font-medium text-neutral-100">{g.name[tip.idx]}<span className="ml-1 font-mono text-[12px] text-neutral-400">{g.version[tip.idx]}</span></div>
-              <div className="text-neutral-400">{tr(`${showLong(W[tip.idx])} lần đầu kéo vào qua nhánh này`, `${showLong(W[tip.idx])} first pulled in by this branch`)} · {pct(W[tip.idx], total)}</div>
-              {bytesMode && <div className="text-neutral-500">{tr('Bản thân gói', 'Package itself')}: {Number.isNaN(data.bytes[tip.idx]) ? tr('không rõ', 'unknown') : fmtBytes(data.bytes[tip.idx])}{data.copies[tip.idx] > 1 ? ` × ${data.copies[tip.idx]} ${tr('bản cài', 'copies')}` : ''}</div>}
-              <div className="text-neutral-500">{fmt(g.transitive[tip.idx])} {tr('gói transitive (kể cả dùng chung)', 'transitive packages (incl. shared)')}</div>
+              <div className="text-neutral-400">{tr('{0} first pulled in by this branch', [showLong(W[tip.idx])])} · {pct(W[tip.idx], total)}</div>
+              {bytesMode && <div className="text-neutral-500">{tr('Package itself')}: {Number.isNaN(data.bytes[tip.idx]) ? tr('unknown') : fmtBytes(data.bytes[tip.idx])}{data.copies[tip.idx] > 1 ? ` × ${data.copies[tip.idx]} ${tr('copies')}` : ''}</div>}
+              <div className="text-neutral-500">{fmt(g.transitive[tip.idx])} {tr('transitive packages (incl. shared)')}</div>
             </div>
           )}
         </div>
@@ -139,10 +139,10 @@ export default function TreemapView({ g, bfs, focus, setFocus, onSelect, selecte
         {data && <LicensePanel g={g} data={data} onPick={onSelect} selectedIdx={selectedIdx} />}
         {!needData && (<>
           <div className="px-4 pb-2 pt-3">
-            <h3 className="text-[13px] font-semibold text-neutral-200">{tr('Nhánh nặng nhất trong', 'Heaviest branches in')} {g.name[f]}</h3>
+            <h3 className="text-[13px] font-semibold text-neutral-200">{tr('Heaviest branches in')} {g.name[f]}</h3>
             <p className="text-[12px] text-neutral-500">{bytesMode
-              ? tr('Thanh: dung lượng gói chỉ nhánh đó kéo vào trước', 'Bar: size of packages this branch pulls in first')
-              : tr('Thanh: gói chỉ nhánh đó kéo vào trước · số xám: tổng transitive', 'Bar: packages this branch pulls in first · grey number: total transitive')}</p>
+              ? tr('Bar: size of packages this branch pulls in first')
+              : tr('Bar: packages this branch pulls in first · grey number: total transitive')}</p>
           </div>
           <ol className="px-2 pb-3">
             {branches.slice(0, 25).map((c) => (
@@ -156,7 +156,7 @@ export default function TreemapView({ g, bfs, focus, setFocus, onSelect, selecte
                 </button>
               </li>
             ))}
-            {branches.length > 25 && <li className="px-2 py-1 text-[12px] text-neutral-500">+{branches.length - 25} {tr('nhánh nhỏ hơn', 'smaller branches')}</li>}
+            {branches.length > 25 && <li className="px-2 py-1 text-[12px] text-neutral-500">+{branches.length - 25} {tr('smaller branches')}</li>}
           </ol>
         </>)}
       </aside>

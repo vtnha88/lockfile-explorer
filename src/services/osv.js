@@ -25,7 +25,7 @@ export async function scanPackages(pkgs, onProgress = () => {}) {
     const res = await post(`${API}/querybatch`, JSON.stringify({
       queries: chunk.map((p) => ({ package: { name: p.name, ecosystem: 'npm' }, version: p.version })),
     }));
-    if (!res.ok) throw new Error(`${tr('OSV trả về', 'OSV returned')} HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`${tr('OSV returned')} HTTP ${res.status}`);
     const json = await res.json();
     chunk.forEach((p, k) => ids.set(p.key, (json.results?.[k]?.vulns || []).map((v) => v.id)));
     onProgress(Math.min(i + 400, todo.length), todo.length);

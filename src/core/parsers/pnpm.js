@@ -7,8 +7,8 @@ import { finalize } from './finalize.js';
 
 export function parsePnpm(text, file) {
   let doc;
-  try { doc = loadYaml(text, { json: true }); } catch (e) { throw new Error(`${file}: ${tr('YAML không hợp lệ', 'invalid YAML')} (${e.message.split('\n')[0]})`); }
-  if (!doc || doc.lockfileVersion == null) throw new Error(`${file}: ${tr('không phải pnpm-lock.yaml', 'not a pnpm-lock.yaml')}`);
+  try { doc = loadYaml(text, { json: true }); } catch (e) { throw new Error(`${file}: ${tr('invalid YAML')} (${e.message.split('\n')[0]})`); }
+  if (!doc || doc.lockfileVersion == null) throw new Error(`${file}: ${tr('not a pnpm-lock.yaml')}`);
   const ver = parseFloat(doc.lockfileVersion);
   const v5 = ver < 6;
   const pk = doc.packages || {};

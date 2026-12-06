@@ -22,7 +22,7 @@ export function useShareLink(view, apply) {
     if (h.metric) apply.setMetric(h.metric);
     const i = findPackage(g, bfs, h.pkg);
     if (i > 0) apply.reveal(i);
-    else if (h.pkg) apply.notify(tr(`Link chia sẻ trỏ tới ${h.pkg} nhưng lockfile này không có gói đó.`, `The shared link points to ${h.pkg}, which is not in this lockfile.`));
+    else if (h.pkg) apply.notify(tr('The shared link points to {0}, which is not in this lockfile.', [h.pkg]));
     if (h.tab) apply.setTab(h.tab);
   }, [g, bfs, graphId]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -17,7 +17,7 @@ export default function PackageList({ title, items, g, onPick, hideDev }) {
   return (
     <section>
       <h3 className="mb-1.5 text-[12px] font-medium text-neutral-400">{title} <span className="text-neutral-600">({fmt(items.length)})</span></h3>
-      {items.length === 0 ? <p className="text-neutral-600">{tr('Không có.', 'None.')}</p> : (
+      {items.length === 0 ? <p className="text-neutral-600">{tr('None.')}</p> : (
         <ul className="divide-y divide-neutral-900 rounded-md border border-neutral-800">
           {shown.map((j) => (
             <li key={j}>
@@ -33,7 +33,7 @@ export default function PackageList({ title, items, g, onPick, hideDev }) {
       )}
       {items.length > PAGE && (
         <button onClick={() => setAll(!all)} className="mt-1.5 flex items-center gap-1 text-[12px] text-blue-400 hover:underline">
-          <RefreshCw size={12} />{all ? tr('Thu gọn', 'Show less') : tr(`Xem tất cả ${fmt(items.length)}`, `Show all ${fmt(items.length)}`)}
+          <RefreshCw size={12} />{all ? tr('Show less') : tr('Show all {0}', [fmt(items.length)])}
         </button>
       )}
     </section>

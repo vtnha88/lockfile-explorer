@@ -24,7 +24,7 @@ export function useLockfileWorker() {
         st.pending.delete(id);
         error ? p.reject(new Error(error)) : p.resolve(result);
       };
-      st.worker.onerror = (e) => { for (const p of st.pending.values()) p.reject(new Error(e.message || tr('Worker lỗi', 'Worker error'))); st.pending.clear(); };
+      st.worker.onerror = (e) => { for (const p of st.pending.values()) p.reject(new Error(e.message || tr('Worker error'))); st.pending.clear(); };
     } catch {
       st.worker = null;
     }

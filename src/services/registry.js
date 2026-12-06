@@ -111,9 +111,7 @@ export const isNetworkDown = (e) => networkErrorKind(e) !== 'error';
 /** One sentence for the user, in the current language. */
 export function networkErrorText(e) {
   const kind = networkErrorKind(e);
-  if (kind === 'offline') return tr('Đang offline — chỉ hiện được số liệu đã lưu trong cache.', 'Offline — only cached figures can be shown.');
-  if (kind === 'blocked') return tr(
-    `Không kết nối được ${registryHost()}. Trong khung artifact kết nối ra ngoài bị chặn — hãy mở bản HTML standalone. Registry riêng cần cho phép CORS.`,
-    `Could not reach ${registryHost()}. Outbound requests are blocked inside the artifact frame — open the standalone HTML. A private registry must allow CORS.`);
-  return tr('Registry báo lỗi, thử lại sau.', 'The registry returned an error, try again later.');
+  if (kind === 'offline') return tr('Offline — only cached figures can be shown.');
+  if (kind === 'blocked') return tr('Could not reach {0}. Outbound requests are blocked inside the artifact frame — open the standalone HTML. A private registry must allow CORS.', [registryHost()]);
+  return tr('The registry returned an error, try again later.');
 }

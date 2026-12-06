@@ -83,7 +83,7 @@ export function FloatingPanel({ icon: Icon, tone, title, subtitle, onClose, clos
           <h3 className="text-[14px] font-semibold text-neutral-100">{title}</h3>
           {subtitle && <p className="text-[12px] text-neutral-500">{subtitle}</p>}
         </div>
-        <IconButton label={closeLabel || tr('Đóng', 'Close')} onClick={onClose} size="h-8 w-8"><X size={15} /></IconButton>
+        <IconButton label={closeLabel || tr('Close')} onClick={onClose} size="h-8 w-8"><X size={15} /></IconButton>
       </header>
       {children}
     </section>
@@ -92,6 +92,6 @@ export function FloatingPanel({ icon: Icon, tone, title, subtitle, onClose, clos
 
 /** Text filter input used by lists and panels. */
 export const FilterInput = ({ value, onChange, className = '' }) => (
-  <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={tr('Lọc theo tên', 'Filter by name')} aria-label={tr('Lọc theo tên', 'Filter by name')}
+  <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={tr('Filter by name')} aria-label={tr('Filter by name')}
     className={`h-8 w-full rounded border border-neutral-700 bg-neutral-950 px-2 text-[16px] text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-blue-500 sm:text-[12px] ${className}`} />
 );

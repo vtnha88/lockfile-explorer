@@ -13,7 +13,7 @@ export function parseLockObject(lock, pkgJson, file) {
   let heuristicRoot = false;
   if (lock.packages && v >= 2) parsePackagesMap(lock.packages, g);
   else if (lock.dependencies) heuristicRoot = parseV1(lock.dependencies, g, pkgJson);
-  else throw new Error(tr('package-lock.json không có trường "packages" hoặc "dependencies".', 'package-lock.json has no "packages" or "dependencies" field.'));
+  else throw new Error(tr('package-lock.json has no "packages" or "dependencies" field.'));
   return finalize(g, { format: `package-lock.json v${v}`, file, hasDevInfo: true, heuristicRoot });
 }
 

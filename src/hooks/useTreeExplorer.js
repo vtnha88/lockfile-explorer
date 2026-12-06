@@ -38,7 +38,7 @@ export function useTreeExplorer(g, { notify, showTree }) {
     const p = pathTo(bfs, idx);
     if (!p) {
       setSel({ idx, key: null }); setSearch(null);
-      notify(tr(`${g.name[idx]} chỉ được dùng bởi devDependencies — bật lại "dev" để thấy nó trên sơ đồ.`, `${g.name[idx]} is only used by devDependencies — turn "dev" back on to see it on the tree.`));
+      notify(tr('{0} is only used by devDependencies — turn "dev" back on to see it on the tree.', [g.name[idx]]));
       return;
     }
     const keys = keysOfPath(p);
@@ -70,7 +70,7 @@ export function useTreeExplorer(g, { notify, showTree }) {
     const { set, capped } = expandToDepth(g, d, hideDev);
     if (search) [...search.keys].slice(0, -1).forEach((k) => set.add(k)); // keep the traced path open
     setExpanded(set);
-    notify(capped ? tr(`Độ sâu ${d} vượt ngưỡng 8.000 nút nên đã dừng sớm — click từng gói để mở tiếp.`, `Depth ${d} exceeds the 8,000-node limit so expansion stopped early — click packages to open more.`) : '');
+    notify(capped ? tr('Depth {0} exceeds the 8,000-node limit so expansion stopped early — click packages to open more.', [d]) : '');
     setCommand({ type: 'root', n: performance.now() });
   };
 

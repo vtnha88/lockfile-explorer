@@ -12,9 +12,9 @@ export async function saveFile(filename, data) {
   const cap = await initDownloads();
   if (cap) {
     try { await cap.save({ filename, data }); return true; }
-    catch (e) { if (e && e.code === 'declined') return false; throw new Error(e?.message || tr('Không lưu được file', 'Could not save the file')); }
+    catch (e) { if (e && e.code === 'declined') return false; throw new Error(e?.message || tr('Could not save the file')); }
   }
-  if (window.claude) throw new Error(tr('Khung này không cho phép tải file xuống.', 'This frame does not allow downloads.'));
+  if (window.claude) throw new Error(tr('This frame does not allow downloads.'));
   const blob = data instanceof Blob ? data : new Blob([data]);
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });
@@ -53,9 +53,9 @@ export function svgStringToPng(svg, w, h, scale = 2) {
       const ctx = cv.getContext('2d');
       ctx.scale(scale, scale); ctx.drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      cv.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('Không tạo được PNG', 'Could not create PNG')))), 'image/png');
+      cv.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('Could not create PNG')))), 'image/png');
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tr('Không render được SVG', 'Could not render SVG'))); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tr('Could not render SVG'))); };
     img.src = url;
   });
 }
