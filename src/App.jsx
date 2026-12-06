@@ -17,6 +17,7 @@ import { getRegistry, RegistryBlockedError, OfflineError } from './lib/size.js';
 import DiffPanel from './components/DiffPanel.jsx';
 import { diffGraphs } from './lib/diff.js';
 import { changedBelow } from './lib/graph.js';
+import { packageRows, toCSV, toJSON } from './lib/report.js';
 
 export default function App() {
   const runWorker = useLockfileWorker();
@@ -204,6 +205,14 @@ export default function App() {
     catch (e) { setError(e.message); }
   };
 
+  const exportReport = async (kind) => {
+    const base = (g.name[0] || 'deps').replace(/[^\w.-]+/g, '-') + '-dependencies';
+    const extras = { pkgData, vulns: scanOn ? vulns : null, cmp };
+    try {
+      if (kind === 'csv') await saveFile(base + '.csv', new Blob(['\ufeff' + toCSV(packageRows(g, bfs, extras))], { type: 'text/csv' }));
+      else await saveFile(base + '.json', new Blob([toJSON(g, bfs, extras)], { type: 'application/json' }));
+    } catch (e) { setError(e.message || String(e)); }
+  };
   const doExport = async (kind) => {
     const base = (g.name[0] || 'deps').replace(/[^\w.-]+/g, '-') + (tab === 'graph' ? '-dependency-tree' : '-treemap');
     setExporting(true);
@@ -271,6 +280,9 @@ export default function App() {
               </span>
               <button disabled={exporting} onClick={() => doExport('svg')} className="h-9 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50 disabled:opacity-50">SVG</button>
               <button disabled={exporting} onClick={() => doExport('png')} className="h-9 border-l border-neutral-800 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50 disabled:opacity-50">PNG</button>
+              <span className="hidden h-9 border-l border-neutral-800 px-2.5 leading-9 text-neutral-500 xl:inline-block">{tr('Báo cáo', 'Report')}</span>
+              <button onClick={() => exportReport('csv')} title={tr('Mỗi gói một dòng — mở bằng Excel/Sheets', 'One row per package — opens in Excel/Sheets')} className="h-9 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50">CSV</button>
+              <button onClick={() => exportReport('json')} title={tr('Tổng quan, gói trùng + gợi ý, so sánh và danh sách gói', 'Summary, duplicates + suggestions, comparison and package list')} className="h-9 border-l border-neutral-800 px-2.5 text-neutral-300 hover:bg-neutral-800 hover:text-neutral-50">JSON</button>
             </div>
           )}
           {ready && (
