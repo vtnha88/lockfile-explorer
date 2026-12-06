@@ -49,7 +49,7 @@ export default function DuplicatesPanel({ g, bfs, onReveal, onClose, vulnKeys })
                           {g.dev[i] ? <span className="ml-1.5 text-violet-300">dev</span> : null}
                           {vulnKeys && vulnKeys.has(i) ? <span className="ml-1.5 text-red-400">CVE</span> : null}
                         </span>
-                        <span className="whitespace-nowrap text-neutral-500">{users} {tr('gói dùng', 'dependents')}{bfs.dist[i] >= 0 ? ` · ${tr('sâu', 'depth')} ${bfs.dist[i]}` : ''}</span>
+                        <span className="whitespace-nowrap text-neutral-500">{users} {tr('gói dùng', users === 1 ? 'dependent' : 'dependents')}{bfs.dist[i] >= 0 ? ` · ${tr('sâu', 'depth')} ${bfs.dist[i]}` : ''}</span>
                       </button>
                     </li>
                   );
