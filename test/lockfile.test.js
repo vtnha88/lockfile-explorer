@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { detectAndParse } from '../src/lib/lockfile.js';
 import { makeSampleLock } from '../src/lib/sample.js';
 import { parseLockObject } from '../src/lib/lockfile.js';
-import { setLang } from '../src/lib/i18n.js';
+import { setLang, warningText } from '../src/lib/i18n.js';
 
 const fx = (name) => ({ name, text: readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8') });
 const PKG = fx('package.json');
@@ -68,5 +68,16 @@ test('errors are readable and localised', () => {
   assert.throws(() => detectAndParse([PKG]), /package\.json only adds/);
   setLang('vi', false);
   assert.throws(() => detectAndParse([{ name: 'x.json', text: '{ nope' }]), /JSON không hợp lệ/);
+  setLang('en', false);
+});
+
+test('warnings are stored as codes and worded in the current language', () => {
+  const g = detectAndParse([fx('yarn-v1.lock')]); // no package.json → no dev info, heuristic roots
+  const codes = g.meta.warnings.map((w) => w.code);
+  assert.ok(codes.includes('noDevInfo'));
+  setLang('en', false);
+  assert.match(warningText({ code: 'noDevInfo' }), /No devDependencies/);
+  setLang('vi', false);
+  assert.match(warningText({ code: 'orphans', n: 3 }), /^3 gói không nối tới root/);
   setLang('en', false);
 });

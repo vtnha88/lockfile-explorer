@@ -10,7 +10,7 @@ import TreeCanvas from './components/TreeCanvas.jsx';
 import TreemapView from './components/TreemapView.jsx';
 import Inspector from './components/Inspector.jsx';
 import SearchBox from './components/SearchBox.jsx';
-import { tr, getLang, setLang } from './lib/i18n.js';
+import { tr, getLang, setLang, warningText } from './lib/i18n.js';
 import { getTheme, setTheme } from './lib/theme.js';
 
 export default function App() {
@@ -347,7 +347,7 @@ export default function App() {
             <span className={m.dupNames ? 'text-amber-300/90' : ''}>{m.dupNames} {tr('thư viện trùng phiên bản', 'duplicated libraries')}</span>
             {scanOn && scan.status !== 'blocked' && <span className={vulns.size ? 'text-red-300' : ''}>{vulns.size} {tr('gói có lỗ hổng (OSV)', 'vulnerable packages (OSV)')}</span>}
             <span>parse {m.parseMs.toFixed(0)} ms (Web Worker)</span>
-            {m.warnings.length > 0 && <span className="text-amber-300/80" title={m.warnings.join('\n')}>⚠ {m.warnings[0]}</span>}
+            {m.warnings.length > 0 && <span className="text-amber-300/80" title={m.warnings.map(warningText).join('\n')}>⚠ {warningText(m.warnings[0])}</span>}
             <span className="ml-auto hidden lg:inline">{tr('Click: chọn & mở nhánh · click lần nữa: thu gọn · kéo/cuộn: di chuyển/phóng to', 'Click: select & expand · click again: collapse · drag/scroll: pan/zoom')}</span>
           </footer>
         </>

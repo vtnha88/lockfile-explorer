@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Copy, Check, ChevronRight, Crosshair, RefreshCw, ArrowUpRight, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { vulnDetails } from '../lib/osv.js';
-import { pkgSize, totalSize, closureOf, fmtBytes, RegistryBlockedError } from '../lib/size.js';
-import { HardDrive, Loader2 } from 'lucide-react';
+import { pkgInfo, totalSize, closureOf, fmtBytes, licenseFlag, getRegistry, setRegistry, isDefaultRegistry, clearCache, cacheSize, RegistryBlockedError, OfflineError } from '../lib/size.js';
+import { HardDrive, Loader2, WifiOff } from 'lucide-react';
 import { childrenOf, dependentsOf, pathTo, fmt, label } from '../lib/graph.js';
 import { tr } from '../lib/i18n.js';
 
@@ -10,6 +10,8 @@ const KIND_LABEL = ['', 'dependencies', 'devDependencies', 'optionalDependencies
 
 export default function Inspector({ g, sel, bfs, hideDev, onClose, onReveal, vulnIds, scanOn }) {
   const [copied, setCopied] = useState(false);
+  const [regTick, setRegTick] = useState(0);
+  const info = usePkgInfo(g, sel ? sel.idx : 0, regTick);
   if (!sel) return null;
   const i = sel.idx;
   const path = sel.key ? sel.key.split('>').map(Number) : pathTo(bfs, i) || [i];
@@ -67,14 +69,14 @@ export default function Inspector({ g, sel, bfs, hideDev, onClose, onReveal, vul
 
         <dl className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
           <dt className="text-neutral-500">License</dt>
-          <dd className="text-neutral-200">{g.license[i] || <span className="text-neutral-500">{tr('không ghi trong lockfile', 'not recorded in lockfile')}</span>}</dd>
+          <dd className="text-neutral-200"><LicenseValue lock={g.license[i]} info={info} /></dd>
           {g.resolved[i] && (<>
             <dt className="text-neutral-500">Resolved</dt>
             <dd className="break-all font-mono text-[12px] text-neutral-400">{g.resolved[i]}</dd>
           </>)}
         </dl>
 
-        {i !== 0 && <SizeBox g={g} i={i} />}
+        {i !== 0 && <SizeBox g={g} i={i} info={info} onRegistryChange={() => setRegTick((x) => x + 1)} />}
 
         {i !== 0 && scanOn && <VulnList ids={vulnIds} />}
 
@@ -163,19 +165,49 @@ function VulnList({ ids }) {
   );
 }
 
-function SizeBox({ g, i }) {
-  const [own, setOwn] = useState({ status: 'loading' });
+const errStatus = (e) => (e instanceof OfflineError ? 'offline' : e instanceof RegistryBlockedError ? 'blocked' : 'error');
+
+/** Registry metadata for package i: { status: loading|ok|none|offline|blocked|error, bytes, files, license }. */
+function usePkgInfo(g, i, regTick) {
+  const [info, setInfo] = useState({ status: 'loading' });
+  useEffect(() => {
+    if (i === 0) { setInfo({ status: 'none' }); return; }
+    let live = true;
+    setInfo({ status: 'loading' });
+    pkgInfo(g.name[i], g.version[i])
+      .then((v) => live && setInfo(v ? { status: v.bytes != null ? 'ok' : 'nosize', ...v } : { status: 'none' }))
+      .catch((e) => live && setInfo({ status: errStatus(e) }));
+    return () => { live = false; };
+  }, [g, i, regTick]);
+  return info;
+}
+
+const LICENSE_FLAG = {
+  copyleft: ['border-red-500/40 text-red-300', () => tr('copyleft — kiểm tra điều khoản', 'copyleft — check the terms')],
+  weak: ['border-amber-500/40 text-amber-300', () => tr('copyleft yếu', 'weak copyleft')],
+  custom: ['border-amber-500/40 text-amber-300', () => tr('license riêng', 'custom license')],
+  none: ['border-amber-500/40 text-amber-300', () => tr('không khai báo license', 'no license declared')],
+};
+
+function LicenseValue({ lock, info }) {
+  const fromRegistry = !lock && info.status !== 'loading' ? info.license : '';
+  const value = lock || fromRegistry;
+  const known = !!lock || info.status === 'ok' || info.status === 'nosize';
+  const flag = known ? licenseFlag(value) : null;
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {value ? <span>{value}</span> : <span className="text-neutral-500">
+        {info.status === 'loading' ? '…' : known ? tr('không có', 'none') : tr('không ghi trong lockfile', 'not recorded in lockfile')}</span>}
+      {fromRegistry && <span className="text-[11px] text-neutral-500">(registry)</span>}
+      {flag && <span className={`rounded-full border px-1.5 text-[11px] ${LICENSE_FLAG[flag][0]}`}>{LICENSE_FLAG[flag][1]()}</span>}
+    </span>
+  );
+}
+
+function SizeBox({ g, i, info, onRegistryChange }) {
   const [tot, setTot] = useState({ status: 'idle' });
   const run = useRef(0);
-  useEffect(() => {
-    run.current++;
-    let live = true;
-    setOwn({ status: 'loading' }); setTot({ status: 'idle' });
-    pkgSize(g.name[i], g.version[i])
-      .then((s) => live && setOwn(s ? { status: 'ok', ...s } : { status: 'none' }))
-      .catch((e) => live && setOwn({ status: e instanceof RegistryBlockedError ? 'blocked' : 'error' }));
-    return () => { live = false; };
-  }, [g, i]);
+  useEffect(() => { run.current++; setTot({ status: 'idle' }); }, [g, i, info]);
 
   const deps = g.transitive[i] > 0 ? g.transitive[i] : closureOf(g, i).length;
   const calcTotal = async () => {
@@ -187,38 +219,72 @@ function SizeBox({ g, i }) {
       const r = await totalSize(g, list, (done, total) => live() && setTot({ status: 'loading', done, total }), live);
       if (live()) setTot({ status: 'ok', ...r });
     } catch (e) {
-      if (live()) setTot({ status: e instanceof RegistryBlockedError ? 'blocked' : 'error' });
+      if (live()) setTot({ status: errStatus(e) });
     }
   };
 
+  const host = getRegistry().replace(/^https?:\/\//, '');
   const box = 'rounded-md border border-neutral-800 bg-neutral-900/50 px-3 py-2';
-  const ownTxt = own.status === 'ok' ? fmtBytes(own.bytes)
-    : own.status === 'loading' ? '…' : own.status === 'none' ? tr('không rõ', 'unknown') : '—';
+  const ownTxt = info.status === 'ok' ? fmtBytes(info.bytes)
+    : info.status === 'loading' ? '…' : info.status === 'none' || info.status === 'nosize' ? tr('không rõ', 'unknown') : '—';
+  const bad = [info.status, tot.status];
+  const netDown = bad.includes('offline') || bad.includes('blocked');
   return (
     <section>
-      <h3 className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-neutral-400"><HardDrive size={13} />{tr('Dung lượng trên đĩa · nguồn npm registry', 'Size on disk · source: npm registry')}</h3>
+      <h3 className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-neutral-400"><HardDrive size={13} />{tr('Dung lượng trên đĩa', 'Size on disk')}</h3>
       <div className="grid grid-cols-2 gap-2">
         <div className={box}>
           <div className="text-[12px] text-neutral-500">{tr('Bản thân gói', 'Package itself')}</div>
           <div className="font-mono text-[18px] tabular-nums text-neutral-100">{ownTxt}</div>
-          {own.status === 'ok' && own.files > 0 && <div className="text-[11px] text-neutral-500">{fmt(own.files)} {tr('file', 'files')}</div>}
+          {info.status === 'ok' && info.files > 0 && <div className="text-[11px] text-neutral-500">{fmt(info.files)} {tr('file', 'files')}</div>}
         </div>
         <div className={box}>
           <div className="text-[12px] text-neutral-500">{tr(`Gồm ${fmt(deps)} phụ thuộc`, `With ${fmt(deps)} dependencies`)}</div>
           {tot.status === 'ok' ? (<>
-            <div className="font-mono text-[18px] tabular-nums text-neutral-100">{fmtBytes(tot.bytes + (own.bytes || 0))}</div>
+            <div className="font-mono text-[18px] tabular-nums text-neutral-100">{fmtBytes(tot.bytes + (info.bytes || 0))}</div>
             {tot.unknown > 0 && <div className="text-[11px] text-amber-300/80">{tr(`${tot.unknown} gói không rõ size`, `${tot.unknown} packages with unknown size`)}</div>}
           </>) : tot.status === 'loading' ? (
             <div className="flex items-center gap-1.5 py-1 font-mono text-[13px] text-neutral-300"><Loader2 size={13} className="animate-spin" />{tot.done}/{tot.total}</div>
           ) : deps === 0 ? (
             <div className="font-mono text-[18px] tabular-nums text-neutral-100">{ownTxt}</div>
           ) : (
-            <button onClick={calcTotal} disabled={own.status === 'blocked'} className="mt-1 text-[12px] text-blue-400 hover:underline disabled:opacity-40">{tr('Tính tổng', 'Calculate total')}</button>
+            <button onClick={calcTotal} disabled={netDown} className="mt-1 text-[12px] text-blue-400 hover:underline disabled:opacity-40">{tr('Tính tổng', 'Calculate total')}</button>
           )}
         </div>
       </div>
-      {(own.status === 'blocked' || tot.status === 'blocked') && <p className="mt-1.5 text-[12px] text-neutral-500">{tr('Không kết nối được registry.npmjs.org (trong khung artifact kết nối ra ngoài bị chặn — hãy mở bản HTML standalone).', 'Could not reach registry.npmjs.org (outbound requests are blocked inside the artifact frame — open the standalone HTML).')}</p>}
-      {(own.status === 'error' || tot.status === 'error') && <p className="mt-1.5 text-[12px] text-red-300">{tr('Registry báo lỗi, thử lại sau.', 'The registry returned an error, try again later.')}</p>}
+      {bad.includes('offline') && <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-neutral-500"><WifiOff size={13} />{tr('Đang offline — chỉ hiện được số liệu đã lưu trong cache.', 'Offline — only cached figures can be shown.')}</p>}
+      {!bad.includes('offline') && bad.includes('blocked') && <p className="mt-1.5 text-[12px] text-neutral-500">{tr(`Không kết nối được ${host}. Trong khung artifact kết nối ra ngoài bị chặn — hãy mở bản HTML standalone. Registry riêng cần cho phép CORS.`, `Could not reach ${host}. Outbound requests are blocked inside the artifact frame — open the standalone HTML. A private registry must allow CORS.`)}</p>}
+      {bad.includes('error') && <p className="mt-1.5 text-[12px] text-red-300">{tr('Registry báo lỗi, thử lại sau.', 'The registry returned an error, try again later.')}</p>}
+      <RegistrySetting onChange={onRegistryChange} />
     </section>
+  );
+}
+
+function RegistrySetting({ onChange }) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState('');
+  const [err, setErr] = useState(false);
+  const [, force] = useState(0);
+  const host = getRegistry().replace(/^https?:\/\//, '');
+  const save = (v) => {
+    if (!setRegistry(v)) { setErr(true); return; }
+    setErr(false); setEditing(false); onChange();
+  };
+  if (editing) return (
+    <form className="mt-2 flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); save(val); }}>
+      <input autoFocus value={val} onChange={(e) => { setVal(e.target.value); setErr(false); }} placeholder="https://registry.npmjs.org"
+        aria-label={tr('Địa chỉ registry', 'Registry URL')} aria-invalid={err}
+        className={`h-8 flex-1 rounded border bg-neutral-950 px-2 font-mono text-[12px] text-neutral-100 outline-none focus:border-blue-500 ${err ? 'border-red-500' : 'border-neutral-700'}`} />
+      <button className="h-8 rounded bg-blue-500 px-2.5 text-[12px] font-medium text-white hover:bg-blue-600">{tr('Lưu', 'Save')}</button>
+      <button type="button" onClick={() => setEditing(false)} className="h-8 rounded px-2 text-[12px] text-neutral-400 hover:text-neutral-100">{tr('Huỷ', 'Cancel')}</button>
+    </form>
+  );
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-500">
+      <span>{tr('Nguồn', 'Source')}: <span className="font-mono text-neutral-400">{host}</span></span>
+      <button onClick={() => { setVal(isDefaultRegistry() ? '' : getRegistry()); setEditing(true); }} className="text-blue-400 hover:underline">{tr('Đổi registry', 'Change registry')}</button>
+      {!isDefaultRegistry() && <button onClick={() => save('')} className="text-blue-400 hover:underline">{tr('Về mặc định', 'Reset')}</button>}
+      {cacheSize() > 0 && <button onClick={() => { clearCache(); force((x) => x + 1); onChange(); }} className="text-neutral-400 hover:text-neutral-100 hover:underline" title={tr('Số liệu đã lưu trên máy này', 'Figures stored on this device')}>{tr(`Xoá cache (${fmt(cacheSize())})`, `Clear cache (${fmt(cacheSize())})`)}</button>}
+    </div>
   );
 }

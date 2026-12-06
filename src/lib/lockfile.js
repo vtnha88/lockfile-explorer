@@ -477,10 +477,11 @@ function finalize(g, meta) {
   let devCount = 0; for (let i = 1; i < N; i++) devCount += dev[i];
 
   const warnings = [];
-  if (meta.heuristicRoot) warnings.push(tr('Lockfile không ghi dependencies trực tiếp — đã suy ra từ các gói không bị gói nào phụ thuộc. Thả kèm package.json để chính xác hơn.', 'The lockfile does not list direct dependencies — inferred them from packages nothing depends on. Add package.json for accuracy.'));
-  if (!meta.hasDevInfo) warnings.push(tr('Không có thông tin devDependencies (thả kèm package.json để lọc dev).', 'No devDependencies info (add package.json to filter dev).'));
-  if (g.unresolved) warnings.push(tr(`${g.unresolved} phụ thuộc không tìm thấy trong lockfile (bỏ qua).`, `${g.unresolved} dependencies not found in the lockfile (skipped).`));
-  if (orphans) warnings.push(tr(`${orphans} gói không nối tới root (extraneous).`, `${orphans} packages not reachable from root (extraneous).`));
+  // codes + numbers only: the UI words them in the current language (see warningText in i18n.js)
+  if (meta.heuristicRoot) warnings.push({ code: 'heuristicRoot' });
+  if (!meta.hasDevInfo) warnings.push({ code: 'noDevInfo' });
+  if (g.unresolved) warnings.push({ code: 'unresolved', n: g.unresolved });
+  if (orphans) warnings.push({ code: 'orphans', n: orphans });
 
   // packages installed in more than one version
   const byName = new Map();
