@@ -1,13 +1,26 @@
 # Lockfile Explorer
 
-**See why every package is in your `node_modules`.** Drop a `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` or `bun.lock` into one HTML file and get an interactive dependency tree, size breakdown, duplicate finder with fix suggestions, license review and lockfile diff — all in your browser, nothing uploaded.
+**See why every package is in your `node_modules`.**
+
+Your lockfile records every package your project installs, but it is thousands of lines that nobody reads. So the everyday questions get answered by guesswork: *Who pulls this in? Why is `node_modules` so big? Why are there two versions of X? What did this upgrade actually change?*
+
+Lockfile Explorer answers them. Open one HTML file, drop in a `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` or `bun.lock`, and you get:
+
+- an **interactive dependency tree** with the path to any package traced from the root
+- a **size breakdown** from the npm registry or your real `node_modules`
+- a **duplicate finder** with a ready-to-paste `overrides` / `resolutions` fix, or the dependent that blocks it
+- a **lockfile diff** showing what an upgrade added, removed and bumped
+- a **license review** and an opt-in **vulnerability scan** (OSV.dev)
 
 ![Lockfile Explorer demo: load a lockfile, trace a package, find duplicates, compare with an older lockfile, size treemap from node_modules, list view](docs/images/demo.gif)
 
-- **Answers the usual questions fast** — "who pulls this in?", "what makes `node_modules` so big?", "why are there two versions of X?", "what did this upgrade change?"
-- **One file, no install, no server** — `dist/index.html` (~510 KB) works offline; the lockfile never leaves your machine.
-- **Fast on big projects** — parsing runs in a Web Worker; the tree is drawn on canvas (thousands of open nodes at a few ms per frame).
+**Why it's different**
+- **One file, no install, no server.** `dist/index.html` (~510 KB) works offline from your disk.
+- **Private by default.** Your lockfile never leaves your machine; online lookups only run when you ask and send only package names and versions.
+- **Fast on big projects.** Parsing runs in a Web Worker and the tree is drawn on canvas, so thousands of open nodes stay smooth.
 - English and Vietnamese UI, light and dark theme.
+
+**Try it in 10 seconds:** open `dist/index.html` and click **Load Sample Data**. See [Installation](#installation) to build it yourself.
 
 ---
 
