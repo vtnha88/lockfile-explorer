@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/*.test.js",
-    "shots": "node scripts/screenshots.mjs"
+    "shots": "node scripts/screenshots.mjs",
+    "demo": "node scripts/record-demo.mjs"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +22,8 @@
   },
   "devDependencies": {
     "esbuild": "^0.24.0",
+    "gifenc": "^1.0.3",
+    "pngjs": "^7.0.0",
     "tailwindcss": "^3.4.14"
   },
   "type": "module"

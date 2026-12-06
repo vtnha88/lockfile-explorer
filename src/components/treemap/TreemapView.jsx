@@ -84,7 +84,9 @@ export default function TreemapView({ g, bfs, focus, setFocus, onSelect, selecte
           {!needData && (
             <h2 className="mt-1 text-[17px] font-semibold tracking-tight text-neutral-100">
               {branches.length
-                ? tr('{0} pulls in {1}; the {2} largest branches account for {3}', [g.name[f], showLong(total), Math.min(3, branches.length), pct(top3, total)])
+                ? branches.length === 1
+                  ? tr('{0} pulls in {1}, all through {2}', [g.name[f], showLong(total), g.name[branches[0]]])
+                  : tr('{0} pulls in {1}; the {2} largest branches account for {3}', [g.name[f], showLong(total), Math.min(3, branches.length), pct(top3, total)])
                 : <>{g.name[f]} {tr('has no dependencies')}</>}
             </h2>
           )}

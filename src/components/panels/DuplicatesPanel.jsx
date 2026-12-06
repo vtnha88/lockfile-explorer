@@ -27,8 +27,8 @@ export default function DuplicatesPanel({ g, bfs, vulns, onReveal, onClose }) {
 
   return (
     <FloatingPanel icon={CopyIcon} tone={TONE} label={tr('Duplicate packages')} onClose={onClose} closeLabel={tr('Close Find Duplicates')}
-      title={`${fmt(g.duplicates.length)} ${tr('libraries installed in several versions')}`}
-      subtitle={tr('{0} extra copies · orange outline on the tree', [fmt(extra)])}>
+      title={g.duplicates.length === 1 ? tr('1 library installed in several versions') : tr('{0} libraries installed in several versions', [fmt(g.duplicates.length)])}
+      subtitle={extra === 1 ? tr('1 extra copy · orange outline on the tree') : tr('{0} extra copies · orange outline on the tree', [fmt(extra)])}>
 
       {snippet && (
         <div className="border-b border-neutral-800 px-3 py-2 text-[12px]">

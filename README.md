@@ -1,22 +1,91 @@
 # Lockfile Explorer
 
-Explore a JavaScript project's **dependency tree** from its lockfile: which package pulls in which, why a package is in `node_modules`, which branches bloat the project, which libraries are installed in several versions, which licenses need a look, and what changed between two updates.
+**See why every package is in your `node_modules`.** Drop a `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` or `bun.lock` into one HTML file and get an interactive dependency tree, size breakdown, duplicate finder with fix suggestions, license review and lockfile diff — all in your browser, nothing uploaded.
 
-Everything runs **in the browser**, packaged as **one self-contained HTML file** (`dist/index.html`, ~510 KB) — no server. The lockfile never leaves your machine; only when you turn on a lookup (size/license from the registry, vulnerabilities from OSV) are package **names + versions** sent out.
+![Lockfile Explorer demo: load a lockfile, trace a package, find duplicates, compare with an older lockfile, size treemap from node_modules, list view](docs/images/demo.gif)
 
-English UI by default, Vietnamese available; light and dark theme.
+- **Answers the usual questions fast** — "who pulls this in?", "what makes `node_modules` so big?", "why are there two versions of X?", "what did this upgrade change?"
+- **One file, no install, no server** — `dist/index.html` (~510 KB) works offline; the lockfile never leaves your machine.
+- **Fast on big projects** — parsing runs in a Web Worker; the tree is drawn on canvas (thousands of open nodes at a few ms per frame).
+- English and Vietnamese UI, light and dark theme.
 
 ---
 
 ## Contents
-1. [Supported formats](#supported-formats)
-2. [Features](#features)
-3. [Running and developing](#running-and-developing)
-4. [Architecture](#architecture)
-5. [Source tree and what each file does](#source-tree-and-what-each-file-does)
-6. [Data flow](#data-flow)
-7. [Conventions](#conventions)
-8. [Known limitations](#known-limitations)
+1. [Screenshots](#screenshots)
+2. [Installation](#installation)
+3. [Usage](#usage)
+4. [Real-world example](#real-world-example)
+5. [Supported formats](#supported-formats)
+6. [Features](#features)
+7. [Running and developing](#running-and-developing)
+8. [Architecture](#architecture)
+9. [Source tree and what each file does](#source-tree-and-what-each-file-does)
+10. [Data flow](#data-flow)
+11. [Conventions](#conventions)
+12. [Roadmap](#roadmap)
+13. [Contributing](#contributing)
+14. [Known limitations](#known-limitations)
+
+---
+
+## Screenshots
+
+All screenshots show the [real-world example](#real-world-example) below (a project that depends on `express`).
+
+| | |
+|---|---|
+| **Tree** — open branches, trace a package (green path), details panel ![Tree view with the path to send highlighted and the package details panel](docs/images/inspector.png) | **Compare** — what changed since the old lockfile; outlines on the tree ![Comparison panel listing updated packages with major bumps](docs/images/compare.png) |
+| **Breakdown by size** — measured from `node_modules` ![Treemap of express's dependencies weighted by bytes on disk](docs/images/treemap-size.png) | **Duplicates** — and what blocks merging them ![Duplicates panel: ms 2.1.3 and 2.0.0, blocked by debug@2.6.9](docs/images/duplicates.png) |
+| **List** — every package, sortable and filterable (light theme) ![List view sorted by transitive count with sizes and licenses](docs/images/list-light.png) | **Overview** — the tree two levels deep ![Dependency tree expanded to depth 2](docs/images/tree.png) |
+
+## Installation
+
+Lockfile Explorer is a single HTML file; there is nothing to install to *use* it.
+
+**Option A — use a built file.** Get `dist/index.html` (from this repository or from whoever shared it with you) and open it in a modern browser (automated checks run in Chrome; see [Known limitations](#known-limitations)). It works from a local disk (`file://`) and offline, except for the optional online lookups.
+
+**Option B — build from source.** Requires Node.js ≥ 22.
+
+```bash
+git clone <this repository> lockfile-explorer
+cd lockfile-explorer
+npm install
+npm run build          # → dist/index.html
+open dist/index.html   # macOS; use xdg-open on Linux, start on Windows
+```
+
+## Usage
+
+1. **Open a lockfile.** Drag it onto the page or click **Choose files…**. For `yarn.lock` and npm v1 lockfiles, select `package.json` together with it so direct and dev dependencies are exact. No lockfile at hand? Click **Load Sample Data**.
+2. **Explore the tree.** Click a package to select and expand it, click it again to collapse. Drag to pan, scroll to zoom. **Expand to depth** opens several levels at once; turn off **devDependencies** to see only production code.
+3. **Find a package.** Type its name in the search box: the shortest path from the root opens and is highlighted. **Hide other branches** leaves only that path. The details panel on the right shows who depends on it and what it depends on.
+4. **Find duplicates.** **Find Duplicates** lists libraries installed in more than one version, with a merge suggestion and a copyable `overrides` / `resolutions` snippet when one version satisfies every dependent.
+5. **Compare with an older lockfile.** Click **Compare** and pick the previous lockfile (e.g. from `git show HEAD~1:package-lock.json > old.json`).
+6. **See what's heavy.** Open **Breakdown**, switch **Measure** to **Size**, then either **Pick a node_modules folder** (real size, local) or **Fetch from the npm registry**.
+7. **Review licenses and vulnerabilities.** The Breakdown sidebar lists licenses to review; **Scan vulnerabilities (OSV)** checks the packages on screen against OSV.dev.
+8. **Share or export.** The link icon in the details panel copies a link to the current view (the recipient opens it and drops the same lockfile). **Export** saves SVG/PNG; **CSV** / **JSON** save a full report.
+
+Online lookups (registry, OSV) are off until you use them and send only package names and versions. Inside a sandboxed frame (such as a claude.ai artifact) they are blocked — open the HTML file directly instead.
+
+## Real-world example
+
+A small Express app, upgraded from `express@4.17.1` to `^4.19.2`. To reproduce:
+
+```bash
+mkdir realproj && cd realproj && npm init -y && npm install express@^4.19.2 && cd ..
+mkdir realproj-old && cd realproj-old && npm init -y && npm install --package-lock-only express@4.17.1 && cd ..
+cp realproj-old/package-lock.json package-lock.old.json
+```
+
+Open `realproj/package-lock.json` in Lockfile Explorer (the numbers below are from a run in December 2026; newer releases will differ slightly):
+
+- **What's in it** — 68 packages, 127 edges, 1 direct dependency, no cycles (status bar).
+- **Why is `send` here?** Search `send` → path `realproj › express › send`; it has 13 direct and 18 transitive dependencies and is used by 2 packages (`express` and `serve-static`).
+- **What did the upgrade change?** **Compare** with `package-lock.old.json` → 50 → 68 packages: 24 updated (6 of them major bumps, e.g. `cookie` 0.4.0 → 0.7.2, `depd` 1.1.2 → 2.0.0), 18 added, 0 removed. **Calculate size change** → +746 KB from the registry.
+- **Where do the bytes go?** **Breakdown → Size → Pick a node_modules folder** (`realproj/node_modules`) → 68 of 68 packages measured, 2.24 MB on disk; `qs` with its dependencies is the largest block (~789 KB).
+- **Why two versions of `ms`?** **Find Duplicates** → `ms` 2.1.3 and 2.0.0; they can't be merged yet because `debug@2.6.9` pins `ms` to exactly `2.0.0` — the fix is upgrading `debug`'s dependents, not an override.
+- **Hand it over** — **JSON** exports all of the above (summary, duplicates with the blocking dependents, the comparison, and every package with its size and license) for a ticket or a CI artifact.
 
 ---
 
@@ -73,9 +142,8 @@ npm install
 npm run build     # → dist/index.html: one self-contained file (React, D3, worker and CSS inlined)
 npm test          # 45 tests (node --test), < 1 s, no network needed
 npm run shots     # screenshots of every theme × language × view into shots/ for a visual check
+npm run demo      # re-record docs/images (demo GIF + screenshots) — see Contributing
 ```
-
-Open `dist/index.html` directly in a browser. **"Load Sample Data"** generates a ~500-package sample lockfile (with dev branches, cycles and duplicates) for a quick try.
 
 - **Build** (`build.mjs`): esbuild bundles the worker into a string that is inlined into the main bundle; Tailwind generates the CSS; both are inserted into `src/template.html`.
 - **Tests** (`test/`): every fixture describes *the same* small project in a different format, so every parser must produce the same tree. The network is faked by replacing `globalThis.fetch`.
@@ -173,6 +241,8 @@ App                                   (src/App.jsx — composition only)
 build.mjs                   one-file build: bundle worker + app, generate CSS, fill the template
 tailwind.config.cjs         Tailwind palettes are CSS variables; the light theme mirrors the scale (50↔950…)
 scripts/screenshots.mjs     theme × language × view screenshots over the Chrome DevTools Protocol
+scripts/record-demo.mjs     records docs/images/demo.gif and the README screenshots
+docs/images/                README demo GIF and screenshots
 test/                       node:test suites + fixtures (one sample project in every format)
 src/
 ├── main.jsx                initialise language/theme, render <App>
@@ -268,6 +338,47 @@ useTreeExplorer  useOsvScan   usePackageData   useComparison    useShareLink
 - **Adding a lockfile format**: create `core/parsers/<name>.js` using `GraphBuilder` + `finalize` (or convert to the package-lock model like `bun.js`), add detection in `parsers/index.js`, add a fixture describing the same sample project to `test/fixtures/` and a case in `test/parsers.test.js`.
 - **Adding a stateful feature**: one hook in `hooks/`, components in the matching screen-area folder; `App.jsx` only wires them together.
 - Before committing: `npm test && npm run build && npm run shots`.
+
+## Roadmap
+
+Ideas, roughly in order of value. Nothing here is promised; open an issue to discuss before starting on one.
+
+- [ ] **Smarter dedupe** — solve all duplicated libraries together (merging one often unblocks another) and suggest which dependent to upgrade, and to what.
+- [ ] **CLI / CI mode** — run the parsers and the report in Node (`npx lockfile-explorer report package-lock.json`) and fail a build on new duplicates, copyleft licenses or major bumps.
+- [ ] **Pull-request diff** — a GitHub Action that posts the lockfile comparison as a PR comment.
+- [ ] **Workspaces view** — group a monorepo's packages by workspace and show which workspace pulls in what.
+- [ ] **Better pnpm ranges** — read requested ranges from packages' manifests so merge suggestions are as reliable as for npm/yarn.
+- [ ] **License policy** — a configurable allow/deny list instead of the fixed copyleft/custom/none flags.
+- [ ] **Richer share links** — keep open branches in the link, not just the selected package.
+- [ ] **Cross-browser checks** — run the screenshot suite in Firefox and Safari (WebKit) too.
+- [ ] **More languages** — add a file in `src/locales/` (see [Conventions](#conventions)).
+
+## Contributing
+
+Contributions are welcome — bug reports, new lockfile formats, translations and features.
+
+**Reporting a bug.** Say what you did, what you expected and what happened, and attach the smallest lockfile that shows the problem. Lockfiles can reveal private package names and registry URLs: trim or rename them first. Include the browser and version.
+
+**Setting up.**
+
+```bash
+npm install
+npm run build && open dist/index.html   # try it
+npm test                                # 45 tests, < 1 s
+npm run shots                           # screenshots into shots/ (needs Chrome)
+```
+
+**Making a change.**
+
+1. Find the right place using [Architecture](#architecture) and the [source tree](#source-tree-and-what-each-file-does): parsing and analysis go in `core/` (no DOM, no network), network and browser I/O in `services/`, feature state in a hook, UI in the matching `components/` folder. A layer never imports from a layer above it.
+2. Write every UI string in English with `tr()` and add its Vietnamese translation to `src/locales/vi.js` — `test/i18n.test.js` checks this. If you don't speak Vietnamese, add the English text as the translation and say so in the pull request.
+3. Add or update tests in `test/`. Parser changes need a fixture describing the same sample project as the others (`test/fixtures/`), so every format keeps producing the same tree.
+4. Run `npm test && npm run build && npm run shots` and look at the screenshots that your change affects, in both themes and both languages.
+5. If the UI changed visibly, re-record the README images: set up the [real-world example](#real-world-example), then `npm run demo -- realproj/package-lock.json package-lock.old.json realproj/node_modules`.
+
+**Pull requests.** One topic per pull request; describe what changed and how you checked it (tests, screenshots, browsers). Keep commits focused, with a short imperative summary line ("Add Yarn PnP support", "Fix depth of nested workspaces").
+
+**License.** By contributing you agree that your work is released under the project's license (ISC, as declared in `package.json`).
 
 ## Known limitations
 
