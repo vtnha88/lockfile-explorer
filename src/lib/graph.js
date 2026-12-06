@@ -146,3 +146,20 @@ export function searchPackages(g, bfs, query, limit = 40) {
 }
 
 export const fmt = (n) => new Intl.NumberFormat(locale()).format(n);
+
+/** Packages that have a marked package somewhere below them (reverse reachability, excluding the marks themselves). */
+export function changedBelow(g, marks) {
+  const out = new Set();
+  const stack = [...marks.keys()];
+  const seen = new Uint8Array(g.name.length);
+  for (const i of stack) seen[i] = 1;
+  while (stack.length) {
+    const v = stack.pop();
+    for (let k = g.revOff[v]; k < g.revOff[v + 1]; k++) {
+      const p = g.revTgt[k];
+      out.add(p);
+      if (!seen[p]) { seen[p] = 1; stack.push(p); }
+    }
+  }
+  return out;
+}

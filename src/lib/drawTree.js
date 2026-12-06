@@ -10,6 +10,7 @@ const DARK = {
   accent: '#3b82f6', prod: '#60a5fa', dev: '#a78bfa', path: '#22c55e', cycle: '#f87171', dup: '#f59e0b', vuln: '#ef4444',
   rootBorder: '#1e3a66', chipBg: '#13213b', chipFg: '#93c5fd', cycleBg: '#3a1517', cycleFg: '#fca5a5', mutedBg: '#1c1c20',
   lodDev: '#3b2f5c', lodNode: '#2a2a30', knob: '#3f3f46', targetRing: 'rgba(34,197,94,.45)',
+  added: '#4ade80', changed: '#38bdf8', major: '#fb7185', diffChipBg: '#10261a',
 };
 const LIGHT = {
   bg: '#fafafa', dot: '#e4e4e7', node: '#ffffff', nodeHover: '#f4f4f5', root: '#eff6ff',
@@ -17,6 +18,7 @@ const LIGHT = {
   accent: '#2563eb', prod: '#3b82f6', dev: '#8b5cf6', path: '#16a34a', cycle: '#dc2626', dup: '#d97706', vuln: '#dc2626',
   rootBorder: '#93c5fd', chipBg: '#dbeafe', chipFg: '#1d4ed8', cycleBg: '#fee2e2', cycleFg: '#b91c1c', mutedBg: '#f4f4f5',
   lodDev: '#ddd6fe', lodNode: '#d4d4d8', knob: '#a1a1aa', targetRing: 'rgba(22,163,74,.45)',
+  added: '#16a34a', changed: '#0284c7', major: '#e11d48', diffChipBg: '#dcfce7',
 };
 export const C = { ...DARK };
 export const applyCanvasTheme = (t) => Object.assign(C, t === 'light' ? LIGHT : DARK);
@@ -31,19 +33,23 @@ export function rrect(ctx, x, y, w, h, r) {
 
 /** Everything about how one node looks, independent of the output medium. */
 export function nodeStyle(n, s) {
-  const { g, selectedKey, hl, targetIdx, hoverKey, dupMode, vulns } = s;
+  const { g, selectedKey, hl, targetIdx, hoverKey, dupMode, vulns, diff } = s;
   const i = n.idx;
   const onPath = !!(hl && hl.has(n.key));
   const isTarget = targetIdx != null && i === targetIdx;
   const sel = n.key === selectedKey;
   const dup = dupMode && g.dupCount[i] > 1;
   const hover = n.key === hoverKey;
+  const dm = diff ? diff.marks.get(i) : null;
+  const below = !!(diff && !n.expanded && diff.below.has(i));
   let alpha = 1;
   if (hl) alpha = onPath || isTarget ? 1 : 0.26;
   else if (dupMode && !dup && i !== 0) alpha = 0.45;
+  else if (diff && !dm && !below && i !== 0) alpha = 0.4;
   let stroke = C.border, lw = 1;
   if (sel) { stroke = C.accent; lw = 2; }
   else if (onPath || isTarget) { stroke = C.path; lw = 2; }
+  else if (dm) { stroke = C[dm]; lw = 2; }
   else if (dup) { stroke = C.dup; lw = 2; }
   else if (n.cycle) stroke = C.cycle;
   else if (hover) stroke = C.borderHover;
@@ -52,8 +58,10 @@ export function nodeStyle(n, s) {
   if (n.cycle) { chip = tr('↻ vòng lặp', '↻ cycle'); chipBg = C.cycleBg; chipFg = C.cycleFg; }
   else if (!n.expanded && n.total > 0) { chip = `+${n.total} deps`; if (n.deduped) { chipBg = C.mutedBg; chipFg = C.muted; } }
   else if (n.expanded && n.hidden > 0) { chip = tr(`${n.hidden} ẩn`, `${n.hidden} hidden`); chipBg = C.mutedBg; chipFg = C.muted; }
+  if (below && chip) { chipBg = C.diffChipBg; chipFg = C.added; chip = '± ' + chip; }
   let sub = i === 0 ? `root · ${fmt(g.meta.packages)} ${tr('gói', 'packages')}` : (g.version[i] || '—') + (g.dev[i] ? ' · dev' : '');
   if (dup) sub += ` · ${g.dupCount[i]} ${tr('bản', 'versions')}`;
+  if (dm) sub += dm === 'added' ? ` · ${tr('mới', 'new')}` : dm === 'major' ? ` · ${tr('lên major', 'major')}` : ` · ${tr('đổi bản', 'updated')}`;
   const v = vulns && vulns.get(i);
   return {
     alpha, stroke, lw, dashed: n.cycle || n.deduped, onPath, isTarget,

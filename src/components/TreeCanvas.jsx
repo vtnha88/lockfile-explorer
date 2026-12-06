@@ -10,13 +10,13 @@ import { tr } from '../lib/i18n.js';
 const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const parentKey = (k) => { const i = k.lastIndexOf('>'); return i < 0 ? null : k.slice(0, i); };
 
-function TreeCanvas({ g, tree, selectedKey, highlightKeys, targetIdx, onNodeClick, command, graphId, dupMode, vulns, look }, ref) {
+function TreeCanvas({ g, tree, selectedKey, highlightKeys, targetIdx, onNodeClick, command, graphId, dupMode, vulns, diff, look }, ref) {
   const wrapRef = useRef(null), canvasRef = useRef(null), statsRef = useRef(null);
   const st = useRef({
     t: zoomIdentity, list: [], byKey: new Map(), shown: new Map(), anim: null,
     w: 0, h: 0, dpr: 1, hover: null, raf: 0, zoom: null, needPlace: true, fit: makeTextFitter(), props: {},
   }).current;
-  st.props = { g, selectedKey, hl: highlightKeys, targetIdx, dupMode, vulns };
+  st.props = { g, selectedKey, hl: highlightKeys, targetIdx, dupMode, vulns, diff };
 
   // Static hierarchical layout (Reingold–Tilford via d3.tree): O(n), no physics.
   const layout = useMemo(() => {
@@ -77,7 +77,7 @@ function TreeCanvas({ g, tree, selectedKey, highlightKeys, targetIdx, onNodeClic
     schedule();
   }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { schedule(); }, [selectedKey, highlightKeys, targetIdx, dupMode, vulns, look]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { schedule(); }, [selectedKey, highlightKeys, targetIdx, dupMode, vulns, diff, look]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const applyTransform = (t1, animate) => {
     const sel = select(canvasRef.current);
@@ -185,13 +185,19 @@ function TreeCanvas({ g, tree, selectedKey, highlightKeys, targetIdx, onNodeClic
       <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-neutral-800 bg-neutral-950/85 px-2.5 py-1 font-mono text-[12px] text-neutral-500 backdrop-blur">
         <span ref={statsRef} />
       </div>
-      <div className="pointer-events-none absolute bottom-3 left-3 hidden flex-wrap gap-x-4 gap-y-1 rounded-md border border-neutral-800 bg-neutral-950/85 px-3 py-2 text-[12px] text-neutral-400 backdrop-blur sm:flex">
+      <div className="pointer-events-none absolute bottom-3 left-3 hidden max-w-[calc(100%-200px)] flex-wrap gap-x-4 gap-y-1 rounded-md border border-neutral-800 bg-neutral-950/85 px-3 py-2 text-[12px] text-neutral-400 backdrop-blur sm:flex">
         <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-blue-400" />dependency</span>
         <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-400" />devDependency</span>
         <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-red-400" />{tr('vòng lặp', 'cycle')}</span>
         <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm border border-dashed border-neutral-500" />{tr('đã mở ở nhánh khác', 'expanded elsewhere')}</span>
         <span className="flex items-center gap-1.5"><i className="h-0.5 w-4 rounded bg-green-500" />{tr('đường tới gói tìm kiếm', 'path to searched package')}</span>
         {dupMode && <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm border-2 border-amber-500" />{tr('nhiều phiên bản', 'multiple versions')}</span>}
+        {diff && <>
+          <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm border-2 border-green-500" />{tr('gói mới', 'new')}</span>
+          <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm border-2 border-sky-400" />{tr('đổi phiên bản', 'updated')}</span>
+          <span className="flex items-center gap-1.5"><i className="h-2.5 w-4 rounded-sm border-2 border-rose-400" />{tr('lên major', 'major bump')}</span>
+          <span className="flex items-center gap-1.5"><span className="rounded-full bg-green-500/15 px-1 text-[11px] text-green-400">±</span>{tr('có thay đổi bên trong', 'changes inside')}</span>
+        </>}
         {vulns && vulns.size > 0 && <span className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-full bg-red-500" />{tr('có lỗ hổng (OSV)', 'vulnerable (OSV)')}</span>}
       </div>
       <div className="absolute bottom-3 right-3 flex overflow-hidden rounded-md border border-neutral-800 bg-neutral-950/90 backdrop-blur">

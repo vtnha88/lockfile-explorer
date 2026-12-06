@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Sun, Moon, Languages, GitBranch, Network, LayoutGrid, Upload, ChevronsDownUp, EyeOff, Eye, AlertTriangle, X, Loader2, Copy as CopyIcon, ShieldAlert, Download } from 'lucide-react';
+import { GitCompare, Sun, Moon, Languages, GitBranch, Network, LayoutGrid, Upload, ChevronsDownUp, EyeOff, Eye, AlertTriangle, X, Loader2, Copy as CopyIcon, ShieldAlert, Download } from 'lucide-react';
 import DuplicatesPanel from './components/DuplicatesPanel.jsx';
 import { scanPackages, scanned, idsFor, OsvBlockedError } from './lib/osv.js';
 import { saveFile, initDownloads, PAGE_HTML, svgElementToString, svgStringToPng } from './lib/download.js';
@@ -14,6 +14,9 @@ import { tr, getLang, setLang, warningText } from './lib/i18n.js';
 import { getTheme, setTheme } from './lib/theme.js';
 import { loadFromRegistry, loadFromDisk } from './lib/pkgdata.js';
 import { getRegistry, RegistryBlockedError, OfflineError } from './lib/size.js';
+import DiffPanel from './components/DiffPanel.jsx';
+import { diffGraphs } from './lib/diff.js';
+import { changedBelow } from './lib/graph.js';
 
 export default function App() {
   const runWorker = useLockfileWorker();
@@ -46,6 +49,8 @@ export default function App() {
   const [pkgData, setPkgData] = useState(null);             // see lib/pkgdata.js
   const [dataState, setDataState] = useState({ status: 'idle' });
   const dirRef = useRef(null);
+  const cmpRef = useRef(null);
+  const [cmp, setCmp] = useState(null);                     // { oldName, diff } – lockfile comparison
   const dataRun = useRef(0);
   const treeRef = useRef(null);
   const fileRef = useRef(null);
@@ -58,7 +63,7 @@ export default function App() {
       setG(r); setGraphId((x) => x + 1);
       setHideDev(false); setDepth(1); setExpanded(new Set([ROOT_KEY]));
       setSel(null); setSearch(null); setFocusOnly(false); setTmFocus(0); setTab('graph'); setNotice(''); setScan({ status: 'idle' });
-      dataRun.current++; setPkgData(null); setDataState({ status: 'idle' });
+      dataRun.current++; setPkgData(null); setDataState({ status: 'idle' }); setCmp(null);
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -181,6 +186,17 @@ export default function App() {
       const d = await loadFromDisk(g, files, (done, total, phase) => live() && setDataState({ status: 'loading', phase, done, total }));
       if (live()) { setPkgData(d); setDataState({ status: 'idle' }); }
     } catch (e) { if (live()) setDataState({ status: 'error', msg: dataError(e) }); }
+  };
+  const compareWith = async (files) => {
+    setBusy(true); setError(''); setProgress('');
+    try {
+      const oldG = await runWorker({ type: 'files', files, lang: getLang() }, setProgress);
+      const diff = diffGraphs(oldG, g);
+      diff.below = changedBelow(g, diff.marks);
+      setCmp({ oldName: oldG.meta.file, diff }); setDupMode(false); setTab('graph');
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally { setBusy(false); }
   };
   const toggleScan = () => { setScanOn(!scanOn); setScan({ status: 'idle' }); };
   const saveStandalone = async () => {
@@ -311,7 +327,15 @@ export default function App() {
                   className="w-24 accent-blue-500" />
                 <span className="w-4 text-center font-mono tabular-nums text-neutral-50">{depth}</span>
               </label>
-              <button onClick={() => setDupMode(!dupMode)} aria-pressed={dupMode}
+              <button onClick={() => (cmp ? setCmp(null) : cmpRef.current.click())} aria-pressed={!!cmp}
+                title={tr('Chọn lockfile cũ (có thể kèm package.json) để so với file đang mở', 'Pick the older lockfile (optionally with package.json) to compare with the open one')}
+                className={`flex h-9 items-center gap-1.5 rounded-md border px-3 text-[13px] ${cmp ? 'border-sky-500/60 bg-sky-500/10 text-sky-300' : 'border-neutral-800 text-neutral-300 hover:border-neutral-600 hover:text-neutral-50'}`}>
+                <GitCompare size={14} />{tr('So sánh', 'Compare')}
+                {cmp && <span className="rounded-full bg-sky-500/20 px-1.5 text-[12px]">{cmp.diff.summary.added + cmp.diff.summary.removed + cmp.diff.summary.changed}</span>}
+              </button>
+              <input ref={cmpRef} id="compare-input" type="file" multiple accept=".json,.lock,.yaml,.yml" className="hidden"
+                onChange={(e) => { if (e.target.files.length) compareWith([...e.target.files]); e.target.value = ''; }} />
+              <button onClick={() => { setDupMode(!dupMode); setCmp(null); }} aria-pressed={dupMode}
                 className={`flex h-9 items-center gap-1.5 rounded-md border px-3 text-[13px] ${dupMode ? 'border-amber-500/60 bg-amber-500/10 text-amber-200' : 'border-neutral-800 text-neutral-300 hover:border-neutral-600 hover:text-neutral-50'}`}>
                 <CopyIcon size={14} />Find Duplicates
                 <span className={`rounded-full px-1.5 text-[12px] ${m.dupNames ? 'bg-amber-500/20 text-amber-300' : 'bg-neutral-800 text-neutral-400'}`}>{m.dupNames}</span>
@@ -333,13 +357,16 @@ export default function App() {
           <div className="relative flex min-h-0 flex-1">
             <main className="relative min-w-0 flex-1">
               {tab === 'graph'
-                ? <TreeCanvas look={theme + lang} ref={treeRef} dupMode={dupMode} vulns={vulns} g={g} tree={tree} graphId={graphId} selectedKey={sel?.key} highlightKeys={search?.keys || null}
+                ? <TreeCanvas look={theme + lang} ref={treeRef} diff={cmp ? cmp.diff : null} dupMode={dupMode} vulns={vulns} g={g} tree={tree} graphId={graphId} selectedKey={sel?.key} highlightKeys={search?.keys || null}
                     targetIdx={search?.idx ?? null} onNodeClick={onNodeClick} command={command} />
                 : <TreemapView g={g} bfs={bfs} focus={tmFocus} setFocus={setTmFocus} selectedIdx={sel?.idx}
                     metric={metric} setMetric={setMetric} data={pkgData} dataState={dataState}
                     onLoadRegistry={loadRegistryData} onPickFolder={() => dirRef.current.click()}
                     onClearData={() => { dataRun.current++; setPkgData(null); setDataState({ status: 'idle' }); }}
                     onSelect={(idx) => setSel({ idx, key: null })} />}
+              {cmp && tab === 'graph' && (
+                <DiffPanel diff={cmp.diff} oldName={cmp.oldName} onReveal={reveal} onClose={() => setCmp(null)} />
+              )}
               {dupMode && tab === 'graph' && (
                 <DuplicatesPanel g={g} bfs={bfs} onReveal={reveal} onClose={() => setDupMode(false)} vulnKeys={vulns} />
               )}
